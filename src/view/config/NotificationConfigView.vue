@@ -4,6 +4,8 @@
       <el-form @submit.prevent label-width="auto">
         <el-form-item label="通知类型">
           <el-select v-model="notificationConfig['notificationType']">
+            <el-option v-if="notificationConfig['notificationType'] === 'SYSTEM'"
+                       label="系统通知（已移除）" value="SYSTEM" disabled/>
             <el-option v-for="it in notificationTypeList"
                        :key="it.name"
                        :label="it.label"
@@ -11,6 +13,9 @@
             />
           </el-select>
         </el-form-item>
+        <el-alert v-if="notificationConfig['notificationType'] === 'SYSTEM'"
+                  title="系统通知已不受支持，请切换通知类型或删除此配置。"
+                  type="warning" :closable="false" show-icon/>
         <el-form-item label="备注">
           <el-input v-model="notificationConfig['comment']" placeholder="无备注"/>
         </el-form-item>
@@ -31,7 +36,6 @@
         <TelegramNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <WebhookNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <AstrBotNotificationView v-model:notification-config="notificationConfig"/>
-        <SystemNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <ShellNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <FileMoveNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <OpenListUploadNotificationView v-model:config="props.config" v-model:notification-config="notificationConfig"/>
@@ -57,7 +61,8 @@
       </el-form>
     </el-scrollbar>
     <div class="flex notification-config-footer">
-      <el-button bg text @click="messageTest" icon="Odometer" :loading="messageTestLoading">测试
+      <el-button bg text @click="messageTest" icon="Odometer" :loading="messageTestLoading"
+                 :disabled="notificationConfig['notificationType'] === 'SYSTEM'">测试
       </el-button>
       <el-button @click="dialogVisible = false" text bg icon="Check" type="primary">确定
       </el-button>
@@ -73,7 +78,6 @@ import ServerChanNotificationView from "./notification/ServerChanNotificationVie
 import TelegramNotificationView from "./notification/TelegramNotificationView.vue";
 import WebhookNotificationView from "./notification/WebhookNotificationView.vue";
 import ShellNotificationView from "./notification/ShellNotificationView.vue";
-import SystemNotificationView from "./notification/SystemNotificationView.vue";
 import {notificationTypeList} from "@/js/notification-type.js";
 import {ElMessage} from "element-plus";
 import FileMoveNotificationView from "./notification/FileMoveNotificationView.vue";
@@ -126,6 +130,7 @@ let notificationConfig = ref({
 const messageTestLoading = ref(false)
 
 const messageTest = () => {
+  if (notificationConfig.value.notificationType === 'SYSTEM') return
   messageTestLoading.value = true
 
   let config = JSON.parse(JSON.stringify(notificationConfig.value))

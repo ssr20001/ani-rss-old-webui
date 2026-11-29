@@ -16,10 +16,6 @@ export let notificationTypeList = [
         label: "Bark 通知"
     },
     {
-        name: 'SYSTEM',
-        label: '系统通知'
-    },
-    {
         name: 'WEB_HOOK',
         label: 'WebHook'
     },
@@ -46,5 +42,6 @@ export let notificationTypeList = [
 ]
 
 export let getLabel = (name) => {
+    if (name === 'SYSTEM') return '系统通知（已移除）';
     return notificationTypeList.find(item => item.name === name)?.label ?? name ?? '未知通知';
 }

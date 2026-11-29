@@ -3,11 +3,21 @@
   <CollectionPreviewView ref="collectionPreviewRef" v-model:data="data"/>
   <el-dialog v-model="dialogVisible"
              center
-             title="添加合集">
-    <div v-loading="loading" style="height: 500px;">
-      <el-scrollbar style="padding: 0 12px;">
-        <div>
+             title="添加合集"
+             class="collection-dialog"
+             width="min(760px, calc(100vw - 32px))"
+             :close-on-click-modal="false">
+    <div v-loading="loading" class="collection-body">
+      <el-scrollbar>
+        <div class="collection-content">
+          <el-steps :active="data.filename ? 2 : data.show ? 1 : 0" simple class="collection-steps">
+            <el-step title="选择番剧"/>
+            <el-step title="上传种子"/>
+            <el-step title="预览并开始"/>
+          </el-steps>
           <el-form @submit.prevent label-width="auto">
+            <fieldset class="collection-section">
+              <legend>基础信息</legend>
             <el-form-item label="番剧名称">
               <div class="full-width">
                 <div class="flex full-width">
@@ -37,7 +47,10 @@
                 </div>
               </div>
             </el-form-item>
+            </fieldset>
             <template v-if="data.show">
+              <fieldset class="collection-section">
+                <legend>下载配置</legend>
               <el-form-item label="TMDB">
                 <div class="flex full-width" style="justify-content: space-between;">
                   <div class="el-input is-disabled">
@@ -133,11 +146,11 @@
               <el-form-item label="自定义标签">
                 <CustomTagsView :config="data.ani"/>
               </el-form-item>
+              </fieldset>
+              <fieldset class="collection-section">
+                <legend>种子文件</legend>
               <el-form-item label="Torrent">
-                <el-tag v-if="data.filename" closable @close="()=>{
-                data.filename = ''
-                data.torrent = ''
-              }">
+                <el-tag v-if="data.filename" closable class="uploaded-file" @close="clearTorrent">
                   <el-tooltip :content="data.filename">
                     <el-text line-clamp="1" size="small" class="filename">
                       {{ data.filename }}
@@ -148,30 +161,39 @@
                             url="api/uploadAndReadToBase64"
                             :extensions="['torrent']"
                             :callback="uploadCallback">
-                  <el-button bg>选择并上传种子</el-button>
+                  <el-button bg icon="Upload">选择并上传种子</el-button>
                 </UploadView>
               </el-form-item>
+                <el-text size="small" type="info">仅支持 .torrent；上传后可预览内容。</el-text>
+              </fieldset>
             </template>
           </el-form>
         </div>
       </el-scrollbar>
     </div>
-    <div class="action">
-      <el-button :disabled="!data.filename" bg
-                 icon="Grid"
-                 text
-                 @click="collectionPreviewRef?.show">
-        预览
-      </el-button>
-      <el-button :disabled="!data.filename"
-                 :loading="startLoading"
-                 bg
-                 icon="Check"
-                 text
-                 type="primary" @click="start">
-        开始
-      </el-button>
-    </div>
+    <template #footer>
+      <div class="collection-footer">
+        <el-text size="small" type="info">
+          {{ data.filename ? '已准备好，可开始下载' : '上传种子后可预览内容' }}
+        </el-text>
+        <div class="action">
+          <el-button :disabled="!data.filename" bg
+                     icon="Grid"
+                     text
+                     @click="collectionPreviewRef?.show">
+            预览
+          </el-button>
+          <el-button :disabled="!data.filename"
+                     :loading="startLoading"
+                     bg
+                     icon="Check"
+                     text
+                     type="primary" @click="start">
+            开始下载
+          </el-button>
+        </div>
+      </div>
+    </template>
   </el-dialog>
 </template>
 
@@ -250,6 +272,11 @@ let bgmAdd = (bgm) => {
       })
 }
 
+let clearTorrent = () => {
+  data.value.filename = ''
+  data.value.torrent = ''
+}
+
 let uploadCallback = (res, file) => {
   data.value.filename = file.name
   data.value.torrent = res.data
@@ -318,6 +345,75 @@ defineExpose({show})
 </script>
 
 <style scoped>
+.collection-body {
+  height: min(610px, calc(100dvh - 230px));
+}
+
+.collection-content {
+  padding: 0 12px;
+}
+
+.collection-steps {
+  margin-bottom: 16px;
+}
+
+.collection-section {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+}
+
+.collection-section legend {
+  padding: 0 6px;
+  color: var(--el-text-color-primary);
+  font-weight: 500;
+}
+
+.uploaded-file {
+  max-width: 100%;
+}
+
+.uploaded-file :deep(.el-tag__content) {
+  min-width: 0;
+}
+
+.collection-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .collection-content {
+    padding: 0;
+  }
+
+  .collection-steps {
+    padding: 12px 8px;
+  }
+
+  .collection-steps :deep(.el-step__title) {
+    font-size: 12px;
+  }
+
+  .collection-steps :deep(.el-step__icon) {
+    display: none;
+  }
+
+  .collection-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .change-title-button {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
 .change-title-button {
   width: 100%;
   justify-content: end;
@@ -332,14 +428,13 @@ defineExpose({show})
 }
 
 .filename {
-  max-width: 300px;
+  max-width: min(300px, 100%);
   color: var(--el-color-info);
 }
 
 .action {
-  width: 100%;
   display: flex;
-  justify-content: space-between;
-  margin-top: 10px;
+  justify-content: end;
+  gap: 8px;
 }
 </style>

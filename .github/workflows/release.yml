@@ -2,6 +2,11 @@ name: release
 
 on:
   workflow_dispatch:
+    inputs:
+      ani_rss_ref:
+        description: 'ANI-RSS 标签或提交（留空为最新）'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -14,9 +19,33 @@ jobs:
   build-and-release:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      ANI_RSS_UI_DIR: ${{ github.workspace }}/.upstream/ani-rss/ani-rss-ui
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Resolve original ANI-RSS version
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANI_RSS_REF: ${{ inputs.ani_rss_ref }}
+        run: |
+          ref="$ANI_RSS_REF"
+          if [[ -z "$ref" ]]; then
+            ref="$(gh api repos/wushuo894/ani-rss/releases/latest --jq .tag_name)"
+          fi
+          test -n "$ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout original ANI-RSS frontend
+        uses: actions/checkout@v6
+        with:
+          repository: wushuo894/ani-rss
+          ref: ${{ steps.upstream.outputs.ref }}
+          path: .upstream/ani-rss
+          sparse-checkout: ani-rss-ui
+          persist-credentials: false
 
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v2
@@ -37,6 +66,8 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Install original frontend dependencies
+        run: pnpm --dir "$ANI_RSS_UI_DIR" install --frozen-lockfile
 
       - name: Test
         run: pnpm test

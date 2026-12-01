@@ -1,10 +1,11 @@
 <template>
   <ImportAniView ref="importAniRef" @callback="getList"/>
   <DelAniView ref="delAniRef" @callback="reLoadList"/>
-  <el-dialog v-model="dialogVisible" center title="管理">
+  <el-dialog v-model="dialogVisible" class="manage-dialog" title="订阅管理"
+             width="min(920px, calc(100vw - 24px))">
     <div class="manage-content" v-loading="loading">
       <div class="manage-header">
-        <div class="auto-flex">
+        <div class="manage-toolbar">
           <div>
             <el-input
                 v-model="text"
@@ -13,7 +14,7 @@
                 clearable
                 placeholder="搜索"
                 prefix-icon="Search"
-                style="width: 180px;"
+                class="manage-search"
             />
           </div>
           <div class="spacer"></div>
@@ -38,7 +39,7 @@
             </el-select>
           </div>
         </div>
-        <div>
+        <div class="manage-header-actions">
           <el-dropdown trigger="click">
             <el-button bg text icon="MoreFilled"/>
             <template #dropdown>
@@ -121,7 +122,7 @@
         </div>
       </div>
       <el-table
-          size="small"
+          size="default"
           @selection-change="handleSelectionChange"
           v-model:data="searchList"
           height="400px"
@@ -179,8 +180,9 @@
           </template>
         </el-table-column>
       </el-table>
-      <div>
-        <p class="manage-count">共 {{ searchList.length }} 项</p>
+      <div class="manage-summary">
+        <span>共 {{ searchList.length }} 项</span>
+        <span v-if="selectList.length" class="manage-selected">已选择 {{ selectList.length }} 项</span>
       </div>
     </div>
   </el-dialog>
@@ -339,21 +341,82 @@ defineExpose({show})
 
 <style scoped>
 .manage-content {
-  min-height: 300px;
+  min-height: 360px;
 }
 
 .manage-header {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
   width: 100%;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-light);
 }
 
 .select-width {
   width: 120px;
 }
 
-.manage-count {
-  margin: 6px;
-  text-align: end;
+.manage-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.manage-toolbar .spacer {
+  display: none;
+}
+
+.manage-search {
+  width: 180px;
+}
+
+.manage-header-actions {
+  flex-shrink: 0;
+}
+
+.manage-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  margin: 10px 4px 0;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.manage-selected {
+  color: var(--el-color-primary);
+}
+
+.manage-content :deep(.el-table) {
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+}
+
+.manage-content :deep(.el-table .cell) {
+  line-height: 1.5;
+}
+
+@media (max-width: 560px) {
+  .manage-header {
+    flex-direction: column;
+  }
+
+  .manage-header-actions {
+    align-self: flex-end;
+  }
+
+  .manage-toolbar, .manage-toolbar > div, .manage-search {
+    width: 100%;
+  }
 }
 </style>

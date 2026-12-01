@@ -78,6 +78,7 @@ let sortTypeList = [
 ]
 
 let dialogVisible = ref(false)
+let polling = false
 
 let show = () => {
   dialogVisible.value = true
@@ -110,14 +111,19 @@ let sortInfos = (infos) => {
 }
 
 let getTorrentsInfos = async () => {
-  while (dialogVisible.value) {
-    try {
-      let res = await http.torrentsInfos()
-      let infos = await res.data
-      torrentsInfos.value = sortInfos(infos)
-    } catch (_) {
+  if (polling) return
+  polling = true
+  try {
+    while (dialogVisible.value) {
+      try {
+        let res = await http.torrentsInfos()
+        torrentsInfos.value = sortInfos(res.data)
+      } catch (_) {
+      }
+      await sleep(3000)
     }
-    await sleep(3000)
+  } finally {
+    polling = false
   }
 }
 

@@ -7,19 +7,22 @@
   <TorrentsInfosView ref="torrentsInfosRef"/>
   <div class="content">
     <div id="header">
-      <div style="margin: 10px;" class="auto-flex">
-        <div>
+      <div class="home-filters">
+        <el-select v-if="hasOriginalWebUI" model-value="old" class="webui-select"
+                   :disabled="webUISwitching" aria-label="切换界面" @change="switchWebUI">
+          <el-option :label="webUISwitching ? '切换中…' : '旧版'" value="old"/>
+          <el-option label="新版" value="original"/>
+        </el-select>
+        <div class="home-search">
           <el-input
               v-model="title"
               @input="listRef.changeFilterList(title)"
               @clear="listRef.changeFilterList(title)"
               clearable
               placeholder="搜索"
-              prefix-icon="Search"
-              style="min-width: 210px"/>
+              prefix-icon="Search"/>
         </div>
-        <div class="spacer"></div>
-        <div style="min-width: 300px;display: flex">
+        <div class="list-filters">
           <div style="flex: 1;">
             <el-select
                 v-model="releaseDate"
@@ -116,6 +119,7 @@ import CollectionView from "./CollectionView.vue";
 import TorrentsInfosView from "./TorrentsInfosView.vue";
 import {initLayout} from "@/js/global.js";
 import * as http from "@/js/http.js";
+import {webUIRequests} from '@/js/webui-requests.js'
 
 const listRef = ref()
 const configRef = ref()
@@ -143,6 +147,22 @@ const enableSelect = ref([
 ])
 const filter = ref(() => true)
 const releaseDate = ref('')
+
+const hasOriginalWebUI = import.meta.env.PROD
+const webUISwitching = ref(false)
+const switchWebUI = async value => {
+  if (value !== 'original' || webUISwitching.value) return
+  webUISwitching.value = true
+  try {
+    if (await webUIRequests.navigate('original.html') === false) {
+      ElMessage.warning('仍有请求未完成，请稍后再切换界面')
+    }
+  } catch {
+    ElMessage.error('无法切换界面，请重试')
+  } finally {
+    webUISwitching.value = false
+  }
+}
 
 const selectChange = () => {
   filter.value = (it) => {
@@ -191,10 +211,45 @@ onMounted(() => {
   flex-direction: column;
 }
 
-.add-button {
-  margin: 10px;
+#header {
+  flex-wrap: wrap;
+}
+
+.home-filters {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 10px;
+}
+
+.webui-select {
+  width: 132px;
+}
+
+.home-search {
+  width: 210px;
+  max-width: 100%;
+}
+
+.list-filters {
+  display: flex;
+  width: 300px;
+  max-width: 100%;
+}
+
+.add-button {
+  margin: 10px 10px 10px auto;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  .webui-select, .home-search, .list-filters {
+    width: 100%;
+  }
 }
 </style>
 

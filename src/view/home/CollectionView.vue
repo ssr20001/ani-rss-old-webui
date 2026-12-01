@@ -27,8 +27,8 @@
                       placeholder="请勿留空"
                       @keyup.enter="bgmRef?.show(data.ani.title)"
                   />
-                  <div style="width: 4px;"></div>
-                  <el-button :disabled="rssButtonLoading" bg icon="Search" text type="primary"
+                  <div style="width: 8px;flex-shrink: 0;"></div>
+                  <el-button :disabled="rssButtonLoading" icon="Search" type="primary"
                              @click="bgmRef?.show(data.ani.title)"/>
                 </div>
                 <div v-if="data.show" class="change-title-button">
@@ -66,7 +66,7 @@
                       <span v-else>{{ data.ani.themoviedbName }}</span>
                     </div>
                   </div>
-                  <div style="width: 4px;"></div>
+                  <div style="width: 8px;flex-shrink: 0;"></div>
                   <el-button :loading="getThemoviedbNameLoading" bg icon="Refresh" text @click="getThemoviedbName"/>
                 </div>
               </el-form-item>
@@ -109,7 +109,7 @@
                 <div class="flex full-width">
                   <el-input v-model:model-value="data.ani.customEpisodeStr"
                             class="full-width"/>
-                  <div style="width: 4px;"></div>
+                  <div style="width: 8px;flex-shrink: 0;"></div>
                   <el-input-number v-model:model-value="data.ani.customEpisodeGroupIndex"/>
                 </div>
               </el-form-item>

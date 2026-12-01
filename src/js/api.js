@@ -1,5 +1,6 @@
 import {ElMessage} from "element-plus";
 import {authorization} from "@/js/global.js";
+import {webUIRequests} from './webui-requests.js'
 
 let post = async (url, body, options = {}) => {
     return await fetch_(url, 'POST', body, options);
@@ -25,12 +26,11 @@ let fetch_ = async (url, method, body, options = {}) => {
     if (body) {
         headers['Content-Type'] = 'application/json'
     }
-    return await fetch(url, {
+    return await webUIRequests.request(url, () => fetch(url, {
         method: method,
         body: body ? JSON.stringify(body) : null,
         headers: headers
-    })
-        .then(res => res.json())
+    }).then(res => res.json()))
         .then(res => {
             let {code, message, t} = res
 

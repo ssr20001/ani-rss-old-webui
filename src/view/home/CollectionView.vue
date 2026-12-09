@@ -37,7 +37,7 @@
                              icon="DocumentAdd" text @click="getBgmName">
                     使用Bangumi
                   </el-button>
-                  <el-button :disabled="data.ani.title === data.ani.themoviedbName || !data.ani.themoviedbName.length"
+                  <el-button :disabled="data.ani.title === data.ani.themoviedbName || !data.ani.themoviedbName?.length"
                              bg
                              icon="DocumentAdd"
                              text

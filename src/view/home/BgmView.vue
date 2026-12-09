@@ -60,7 +60,7 @@ let search = () => {
   searchLoading.value = true
   http.searchBgm(name.value)
       .then(res => {
-        list.value = res.data
+        list.value = res.data || []
       })
       .finally(() => {
         searchLoading.value = false

@@ -47,6 +47,26 @@
                        @change="colorChange(color)"
                        @active-change="colorChange"/>
     </el-form-item>
+    <el-form-item label="在线主题">
+      <div class="webui-actions">
+        <el-text>{{ selectedTheme.name || '默认' }}</el-text>
+        <el-link v-if="selectedTheme.author"
+                 :href="`https://github.com/${encodeURIComponent(selectedTheme.author)}`"
+                 target="_blank" rel="noopener noreferrer">@{{ selectedTheme.author }}</el-link>
+        <el-button bg icon="Brush" @click="themeDialogRef?.show()">选择主题</el-button>
+        <el-button bg :disabled="!selectedTheme.url" @click="resetTheme">恢复默认</el-button>
+      </div>
+    </el-form-item>
+    <el-form-item label="雪花效果">
+      <div>
+        <el-radio-group v-model="snowEffect">
+          <el-radio-button label="自动" value="auto"/>
+          <el-radio-button label="开启" value="on"/>
+          <el-radio-button label="关闭" value="off"/>
+        </el-radio-group>
+        <div><el-text size="small" type="info">自动模式在 12 月及 1 月 1 日显示；遵循系统减少动态效果设置。</el-text></div>
+      </div>
+    </el-form-item>
     <el-form-item label="排序">
       <el-select v-model="props.config['sortType']" class="width-150">
         <el-option value="SCORE" label="评分"/>
@@ -128,12 +148,14 @@
       </div>
     </el-form-item>
   </el-form>
+  <ThemeDialogView ref="themeDialogRef" v-model="selectedTheme"/>
 </template>
 
 <script setup>
-import {ref} from "vue";
+import {computed, ref} from "vue";
 import {Adjust, Css3Alt, Js, Moon, Sun} from "@vicons/fa";
 import {
+  applyThemeUrl,
   color,
   colorChange,
   maxContentWidth,
@@ -141,12 +163,27 @@ import {
   showPlaylist,
   showScore,
   showWeek,
+  snowEffect,
   store
 } from "@/js/global.js";
 import {ElMessage} from "element-plus";
 import UploadView from "@/view/custom/UploadView.vue";
 import PopconfirmView from "@/view/custom/PopconfirmView.vue";
 import * as http from "@/js/http.js";
+import ThemeDialogView from "./ThemeDialogView.vue";
+import {configData} from "@/js/config.js";
+
+const themeDialogRef = ref()
+const selectedTheme = computed({
+  get: () => props.config.theme || configData.theme,
+  set: theme => {
+    props.config.theme = theme
+    applyThemeUrl(theme.url, theme.t)
+  }
+})
+const resetTheme = () => {
+  selectedTheme.value = {...configData.theme, tags: []}
+}
 
 let predefineColors = ref([
   '#409eff', '#109D58', '#BF3545', '#CB7574',

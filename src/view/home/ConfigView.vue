@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import {ref} from "vue";
+import {ref, watch} from "vue";
 import {ElMessage} from "element-plus";
 import {md5} from "js-md5";
 import ExcludeView from "@/view/config/ExcludeView.vue";
@@ -62,12 +62,22 @@ import LoginConfigView from "@/view/config/LoginConfigView.vue";
 import AfdianView from "@/view/config/AfdianView.vue";
 import {configData, normalizeConfig} from "@/js/config.js";
 import * as http from "@/js/http.js";
+import {applyThemeUrl} from "@/js/global.js";
 
 const dialogVisible = ref(false)
 const configButtonLoading = ref(false)
 const loading = ref(true)
 
 const config = ref(configData)
+const savedTheme = ref()
+
+// 主题可即时预览，取消或关闭设置时恢复已保存的样式。
+watch(dialogVisible, visible => {
+  if (!visible && savedTheme.value) {
+    config.value.theme = JSON.parse(JSON.stringify(savedTheme.value))
+    applyThemeUrl(savedTheme.value.url, savedTheme.value.t)
+  }
+})
 
 const activeName = ref('download')
 
@@ -78,6 +88,7 @@ const show = (update) => {
   http.config()
       .then(res => {
         config.value = normalizeConfig(res.data)
+        savedTheme.value = JSON.parse(JSON.stringify(config.value.theme))
       })
       .finally(() => {
         loading.value = false
@@ -85,6 +96,7 @@ const show = (update) => {
 }
 
 const saveConfig = () => {
+  if (loading.value || configButtonLoading.value) return
   configButtonLoading.value = true
   let my_config = JSON.parse(JSON.stringify(config.value))
 
@@ -98,6 +110,7 @@ const saveConfig = () => {
 
   http.setConfig(my_config)
       .then(res => {
+        savedTheme.value = JSON.parse(JSON.stringify(my_config.theme))
         ElMessage.success(res.message)
         window.$reLoadList()
         dialogVisible.value = false

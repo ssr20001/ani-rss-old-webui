@@ -87,6 +87,14 @@ export let configData = {
     "version": "3.1.69",
     "bgmImageSize": "medium",
     "customCss": "",
+    "theme": {
+        "name": "默认",
+        "author": "",
+        "description": "",
+        "url": "",
+        "tags": [],
+        "t": 0
+    },
     "customJs": "",
     "customEpisode": false,
     "customEpisodeStr": "",
@@ -139,5 +147,6 @@ export let configData = {
 export const normalizeConfig = (config) => ({
     ...config,
     offsetType: config.offsetType ?? configData.offsetType,
-    verifyLoginIp: config.verifyLoginIp ?? configData.verifyLoginIp
+    verifyLoginIp: config.verifyLoginIp ?? configData.verifyLoginIp,
+    theme: {...configData.theme, ...config.theme, tags: [...(config.theme?.tags ?? [])]}
 })

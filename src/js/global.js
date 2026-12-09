@@ -46,6 +46,11 @@ const showPlaylist = useLocalStorage('show-playlist', true)
 const showLastDownloadTime = useLocalStorage("show-last-download-time", true);
 
 /**
+ * 雪花效果，与原版界面共用当前浏览器的偏好。
+ */
+const snowEffect = useLocalStorage('snow-effect', 'auto')
+
+/**
  * 强调色
  */
 const color = useLocalStorage('--el-color-primary', '#409eff')
@@ -74,7 +79,7 @@ const initTheme = () => {
         onChanged: dark => {
             // 自动根据夜间模式修改沉浸式状态栏
             const meta = document.getElementById('themeColorMeta');
-            meta.content = dark ? '#000000' : '#ffffff';
+            if (meta) meta.content = dark ? '#000000' : '#ffffff';
         }
     })
 
@@ -147,6 +152,35 @@ const toApiFile = filename => {
     })
 }
 
+/**
+ * 即时预览主题，保持在自定义 CSS 之前。
+ */
+const applyThemeUrl = (url = '', t = Date.now()) => {
+    const existingLinks = Array.from(document.querySelectorAll(
+        'link[data-ani-rss-theme], link[rel="stylesheet"][href*="/api/theme.css"]'
+    ))
+    const rawUrl = (url || '').trim()
+    if (!rawUrl) {
+        existingLinks.forEach(link => link.remove())
+        return
+    }
+
+    const nextUrl = new URL(rawUrl, document.baseURI)
+    nextUrl.searchParams.set('t', t ?? Date.now())
+    if (existingLinks.length === 1 && existingLinks[0].href === nextUrl.href) return
+
+    const nextLink = document.createElement('link')
+    nextLink.rel = 'stylesheet'
+    nextLink.href = nextUrl.href
+    nextLink.dataset.aniRssTheme = 'true'
+    const cleanup = () => existingLinks.forEach(link => link.remove())
+    nextLink.addEventListener('load', cleanup, {once: true})
+    nextLink.addEventListener('error', cleanup, {once: true})
+    const customCssLink = document.querySelector('link[rel="stylesheet"][href*="/api/custom.css"]')
+    if (customCssLink) customCssLink.before(nextLink)
+    else document.head.appendChild(nextLink)
+}
+
 export {
     rememberThePassword,
     authorization,
@@ -156,6 +190,8 @@ export {
     showWeek,
     showPlaylist,
     showLastDownloadTime,
+    snowEffect,
+    applyThemeUrl,
     color,
     colorChange,
     isNotMobile,

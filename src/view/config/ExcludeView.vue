@@ -80,7 +80,8 @@ import {ElMessage} from "element-plus";
 import {config} from "@/js/http.js";
 
 const handleClose = (tag) => {
-  props.exclude.splice(props.exclude.indexOf(tag), 1)
+  const index = props.exclude.indexOf(tag)
+  if (index > -1) props.exclude.splice(index, 1)
 }
 
 const add = ref(false)
@@ -114,10 +115,8 @@ let addExclude = () => {
     ElMessage.error('正则为空')
     return
   }
-  if (subgroup.value) {
-    exclude.value = `{{${subgroup.value}}}:${exclude.value}`
-  }
-  props.exclude.push(exclude.value)
+  const value = subgroup.value ? `{{${subgroup.value}}}:${exclude.value}` : exclude.value
+  if (!props.exclude.includes(value)) props.exclude.push(value)
   subgroup.value = ''
   exclude.value = ''
   add.value = false

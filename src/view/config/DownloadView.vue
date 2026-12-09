@@ -20,7 +20,7 @@
           </el-icon>
         </template>
       </el-input>
-      <div v-if="!props.config.downloadToolPassword.startsWith('qbt_')" class="full-width margin-top-4">
+      <div v-if="!(props.config.downloadToolPassword || '').startsWith('qbt_')" class="full-width margin-top-4">
         <el-alert show-icon type="warning" :closable="false">
           <template #title>
             ApiKey 未正确配置

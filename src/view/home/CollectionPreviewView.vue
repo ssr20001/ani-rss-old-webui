@@ -51,7 +51,7 @@ let show = () => {
   loading.value = true
   http.previewCollection(props.data)
       .then(res => {
-        list.value = res.data
+        list.value = res.data || []
         subgroup.value = getSubgroup()
       })
       .finally(() => {

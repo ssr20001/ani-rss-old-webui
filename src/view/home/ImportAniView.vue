@@ -18,7 +18,7 @@
         <div v-if="data.filename" class="file-selected">
           <el-tag
               closable
-              @close="data.filename = ''"
+              @close="clearFile"
               type="success"
               size="large"
               class="file-tag"
@@ -122,6 +122,11 @@ let data = ref({
   aniList: [],
   conflict: 'REPLACE'
 })
+
+const clearFile = () => {
+  data.value.filename = ''
+  data.value.aniList = []
+}
 
 let uploadCallback = (res, file) => {
   let {code, message} = res

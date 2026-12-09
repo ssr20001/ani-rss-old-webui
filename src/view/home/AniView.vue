@@ -354,24 +354,39 @@ let getThemoviedbName = () => {
       })
 }
 
-let searchThemoviedb = () => {
-  ElMessageBox.prompt('输入 TmdbId', {
-    confirmButtonText: 'OK',
-    confirmButtonClass: 'is-text is-has-bg el-button--primary',
-    cancelButtonText: 'Cancel',
-    cancelButtonClass: 'is-text is-has-bg',
-  })
-      .then(value => {
-        http.getThemoviedbName({
-          tmdbId: value.value,
-          ova: props.ani.ova
-        })
-            .then(res => {
-              ElMessage.success(res.message)
-              props.ani['themoviedbName'] = res.data['themoviedbName']
-              props.ani['tmdb'] = res.data['tmdb']
-            })
-      })
+const parseTmdbId = value => {
+  const text = (value || '').trim()
+  const match = text.match(/themoviedb\.org\/(?:tv|movie)\/(\d+)/i)
+  return match ? match[1] : text
+}
+
+let searchThemoviedb = async () => {
+  if (getThemoviedbNameLoading.value) return
+  let value
+  try {
+    const result = await ElMessageBox.prompt('输入 TMDB ID 或页面网址', {
+      inputValue: props.ani.tmdb?.id ? String(props.ani.tmdb.id) : '',
+      inputValidator: value => /^\d+$/.test(parseTmdbId(value)) || '请输入有效的 TMDB ID 或页面网址',
+      confirmButtonText: '确定',
+      confirmButtonClass: 'is-text is-has-bg el-button--primary',
+      cancelButtonText: '取消',
+      cancelButtonClass: 'is-text is-has-bg',
+    })
+    value = result.value
+  } catch {
+    return
+  }
+  getThemoviedbNameLoading.value = true
+  try {
+    const res = await http.getThemoviedbName({tmdbId: parseTmdbId(value), ova: props.ani.ova})
+    ElMessage.success(res.message)
+    props.ani['themoviedbName'] = res.data['themoviedbName']
+    props.ani['tmdb'] = res.data['tmdb']
+  } catch {
+    // API 层统一展示请求错误。
+  } finally {
+    getThemoviedbNameLoading.value = false
+  }
 }
 
 onMounted(() => {
@@ -381,7 +396,7 @@ onMounted(() => {
 let scrollbarRef = ref()
 
 let init = () => {
-  scrollbarRef.value.setScrollTop(0)
+  scrollbarRef.value?.setScrollTop(0)
   activeName.value = 'base'
 }
 

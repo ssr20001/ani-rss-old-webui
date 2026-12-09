@@ -26,7 +26,7 @@
                  shadow="never"
                  class="torrents-card">
           <p>{{ torrentsInfo.name }}</p>
-          <el-progress :percentage="torrentsInfo['progress']"/>
+          <el-progress :percentage="normalizeProgress(torrentsInfo['progress'])"/>
           <template #footer>
             <div class="flex torrents-footer">
               <div>
@@ -54,6 +54,11 @@
 import {ref} from "vue";
 import * as http from "@/js/http.js";
 import {Bottom, Top} from "@element-plus/icons-vue";
+
+const normalizeProgress = progress => {
+  const value = Number(progress)
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0
+}
 
 // 记录排序方式
 let sortType = ref('name')
@@ -117,7 +122,7 @@ let getTorrentsInfos = async () => {
     while (dialogVisible.value) {
       try {
         let res = await http.torrentsInfos()
-        torrentsInfos.value = sortInfos(res.data)
+        torrentsInfos.value = sortInfos(res.data || [])
       } catch (_) {
       }
       await sleep(3000)

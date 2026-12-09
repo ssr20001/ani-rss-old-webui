@@ -81,6 +81,7 @@
 import {ElText} from "element-plus";
 
 let testRenameTemplate = renameTemplate => {
+  if (!renameTemplate) return false
   let test = [
     'S${season}E${episode}',
     'S${seasonFormat}E${episodeFormat}'

@@ -32,6 +32,10 @@
         </template>
       </el-card>
     </el-scrollbar>
+    <template #footer>
+      <el-button :disabled="!props.ani.tmdb?.tmdbGroupId" @click="clearSelection">清除选择</el-button>
+      <el-button @click="dialogVisible = false">关闭</el-button>
+    </template>
   </el-dialog>
 </template>
 
@@ -50,7 +54,7 @@ let show = () => {
   dialogVisible.value = true
   http.getThemoviedbGroup(props.ani)
       .then(res => {
-        groupList.value = res.data
+        groupList.value = res.data || []
       })
       .finally(() => {
         loading.value = false
@@ -59,6 +63,11 @@ let show = () => {
 
 let select = (group) => {
   props.ani.tmdb['tmdbGroupId'] = group.id
+  dialogVisible.value = false
+}
+
+const clearSelection = () => {
+  props.ani.tmdb.tmdbGroupId = ''
   dialogVisible.value = false
 }
 

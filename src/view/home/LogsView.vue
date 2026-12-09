@@ -25,7 +25,7 @@
         <div style="width: 4px;"></div>
         <el-button icon="Refresh" bg text @click="getLogs" :loading="getLogsLoading"/>
         <div style="width: 4px;"></div>
-        <el-button icon="Delete" bg text @click="clear" :loading="clearLoading"/>
+        <el-button icon="Delete" bg text @click="clear" :loading="clearLoading" aria-label="清空日志"/>
       </div>
     </div>
     <div class="content" v-loading="loading">
@@ -40,6 +40,7 @@
 <script setup>
 import {onMounted, ref} from "vue";
 import {authorization} from "@/js/global.js";
+import {ElMessageBox} from "element-plus";
 
 import {createOnigurumaEngine} from 'shiki/engine/oniguruma'
 import log from 'shiki/langs/log'
@@ -102,15 +103,20 @@ const show = () => {
 const getLogsLoading = ref(false)
 const clearLoading = ref(false)
 
-const clear = () => {
+const clear = async () => {
+  if (clearLoading.value) return
   clearLoading.value = true
-  http.clearLogs()
-      .then(() => {
-        getLogs();
-      })
-      .finally(() => {
-        clearLoading.value = false
-      })
+  try {
+    await ElMessageBox.confirm('清空后所有运行日志将被永久移除，无法恢复，是否继续？', '清空日志', {
+      type: 'warning', confirmButtonText: '确认清空', confirmButtonClass: 'el-button--danger', cancelButtonText: '取消'
+    })
+    await http.clearLogs()
+    getLogs()
+  } catch {
+    // 取消操作不清空日志；接口错误由请求层展示。
+  } finally {
+    clearLoading.value = false
+  }
 }
 
 const getLogs = () => {

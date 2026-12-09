@@ -5,6 +5,34 @@
   <ManageView ref="manageRef"/>
   <CollectionView ref="collectionRef"/>
   <TorrentsInfosView ref="torrentsInfosRef"/>
+  <el-dialog v-model="defaultLoginDialogVisible" append-to-body align-center center title="安全提醒"
+             width="min(430px, calc(100vw - 32px))" :close-on-click-modal="false">
+    <div class="default-login-body">
+      <div class="default-login-hero">
+        <span class="default-login-icon" aria-hidden="true">
+          <el-icon><Lock/></el-icon>
+        </span>
+        <div class="default-login-copy">
+          <div class="default-login-title">请修改默认登录信息</div>
+          <div class="default-login-desc">当前仍在使用默认用户名和密码，存在未授权访问风险。</div>
+        </div>
+      </div>
+      <div class="default-login-tip">
+        <span>请及时前往</span>
+        <span class="default-login-path">设置 → 登录设置</span>
+        <span>修改账号密码并保存设置</span>
+      </div>
+    </div>
+    <template #footer>
+      <div class="default-login-footer">
+        <el-checkbox v-model="hideDefaultLoginReminder" class="default-login-preference">不再提醒</el-checkbox>
+        <div class="default-login-actions">
+          <el-button bg text @click="defaultLoginDialogVisible = false">稍后再说</el-button>
+          <el-button type="primary" icon="Right" @click="openLoginSettings">立即修改</el-button>
+        </div>
+      </div>
+    </template>
+  </el-dialog>
   <div class="content">
     <div id="header">
       <div class="home-filters">
@@ -12,6 +40,9 @@
                    :disabled="webUISwitching" aria-label="切换界面" @change="switchWebUI">
           <el-option :label="webUISwitching ? '切换中…' : '旧版'" value="old"/>
           <el-option label="新版" value="original"/>
+        </el-select>
+        <el-select v-model="store" class="theme-mode-select" aria-label="外观模式">
+          <el-option v-for="mode in themeModes" :key="mode.value" :label="mode.label" :value="mode.value"/>
         </el-select>
         <div class="home-search">
           <el-input
@@ -107,6 +138,7 @@
 
 <script setup>
 import {onMounted, ref} from "vue";
+import {Lock} from "@element-plus/icons-vue";
 import ConfigView from "./ConfigView.vue";
 import ListView from "./ListView.vue";
 import AddView from "./AddView.vue";
@@ -117,7 +149,7 @@ import ManageView from "./ManageView.vue";
 import {useLocalStorage} from "@vueuse/core";
 import CollectionView from "./CollectionView.vue";
 import TorrentsInfosView from "./TorrentsInfosView.vue";
-import {initLayout} from "@/js/global.js";
+import {initLayout, store} from "@/js/global.js";
 import * as http from "@/js/http.js";
 import {webUIRequests} from '@/js/webui-requests.js'
 
@@ -147,6 +179,28 @@ const enableSelect = ref([
 ])
 const filter = ref(() => true)
 const releaseDate = ref('')
+
+const themeModes = [
+  {value: 'auto', label: '自动'},
+  {value: 'light', label: '浅色'},
+  {value: 'dark', label: '深色'}
+]
+
+const defaultLoginDialogVisible = ref(false)
+const hideDefaultLoginReminder = useLocalStorage('hide-default-login-reminder', false)
+const checkDefaultLogin = async () => {
+  if (hideDefaultLoginReminder.value) return
+  try {
+    const {data} = await http.config({silent: true})
+    defaultLoginDialogVisible.value = !hideDefaultLoginReminder.value && data?.login?.isDefault === true
+  } catch {
+    // 旧后端或请求失败时不影响首页使用。
+  }
+}
+const openLoginSettings = () => {
+  defaultLoginDialogVisible.value = false
+  configRef.value?.show(false, 'login')
+}
 
 const hasOriginalWebUI = import.meta.env.PROD
 const webUISwitching = ref(false)
@@ -201,6 +255,7 @@ onMounted(() => {
       .then(res => {
         about.value = res.data
       })
+  checkDefaultLogin()
 })
 </script>
 
@@ -224,7 +279,7 @@ onMounted(() => {
   margin: 10px;
 }
 
-.webui-select {
+.webui-select, .theme-mode-select {
   width: 132px;
 }
 
@@ -246,8 +301,109 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
+.default-login-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 2px;
+  text-align: left;
+}
+
+.default-login-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.default-login-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  font-size: 19px;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.default-login-copy {
+  min-width: 0;
+}
+
+.default-login-title {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--el-text-color-primary);
+  line-height: 1.35;
+}
+
+.default-login-desc {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--el-text-color-secondary);
+}
+
+.default-login-tip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border, var(--el-border-color-light));
+  background: var(--el-fill-color-lighter);
+  font-size: 12px;
+  color: var(--el-text-color-regular);
+}
+
+.default-login-path {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--el-color-primary) 26%, transparent);
+}
+
+.default-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-border, var(--el-border-color-light));
+}
+
+.default-login-preference {
+  margin: 0;
+}
+
+.default-login-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.default-login-actions .el-button {
+  margin-left: 0;
+}
+
 @media (max-width: 600px) {
-  .webui-select, .home-search, .list-filters {
+  .webui-select, .theme-mode-select {
+    flex: 1 1 calc((100% - 8px) / 2);
+    min-width: 0;
+  }
+
+  .home-search, .list-filters {
     width: 100%;
   }
 }

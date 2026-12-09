@@ -7,7 +7,7 @@ import {ElMessageBox} from "element-plus";
  * 获取设置
  * @returns {Promise<unknown>}
  */
-export let config = () => api.post('api/config')
+export let config = (options) => api.post('api/config', null, options)
 
 /**
  * 修改设置
@@ -68,6 +68,11 @@ export let deleteAni = (deleteFiles, ids) => api.post(`api/deleteAni?deleteFiles
  * @returns {Promise<unknown>}
  */
 export let about = () => api.post('api/about')
+
+/**
+ * 查看 JDK 与 JVM 运行信息
+ */
+export let jvm = () => api.post('api/jvm', null, {silent: true})
 
 /**
  * 更新
@@ -211,11 +216,12 @@ export let searchBgm = (name) => api.post(`api/searchBgm?name=${name}`)
 
 /**
  * 代理测试
- * @param url url
+ * @param url Base64 编码后的测试地址
  * @param config 设置
+ * @param options 请求选项
  * @returns {Promise<unknown>}
  */
-export let testProxy = (url, config) => api.post(`api/testProxy?url=${url}`, config)
+export let testProxy = (url, config, options) => api.post(`api/testProxy?url=${encodeURIComponent(url)}`, config, options)
 
 /**
  * 下载列表

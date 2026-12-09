@@ -25,7 +25,7 @@
         <el-radio-button label="自动" value="auto">
           <template #default>
             <el-icon>
-              <Adjust/>
+              <Desktop/>
             </el-icon>
           </template>
         </el-radio-button>
@@ -153,7 +153,7 @@
 
 <script setup>
 import {computed, ref} from "vue";
-import {Adjust, Css3Alt, Js, Moon, Sun} from "@vicons/fa";
+import {Css3Alt, Desktop, Js, Moon, Sun} from "@vicons/fa";
 import {
   applyThemeUrl,
   color,

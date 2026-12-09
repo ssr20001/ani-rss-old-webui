@@ -5,7 +5,7 @@
       <div>
         <h1>ANI-RSS</h1>
         <el-tooltip
-            :content="`${props.config.gitInfo.branch} ${props.config.gitInfo.shortCommitId}`"
+            :content="`${props.config.gitInfo?.branch || ''} ${props.config.gitInfo?.shortCommitId || ''}`.trim()"
             placement="right">
           <el-text class="mx-1 cursor-pointer" size="small">
             &nbsp;v{{ props.config.version }}
@@ -22,87 +22,60 @@
       </div>
     </div>
     <div v-loading.fullscreen.lock="actionLoading" class="flex about-actions">
-      <PopconfirmView title="你确定要退出吗?" @confirm="logout">
-        <template #reference>
-          <el-button type="danger" bg text icon="Back">
-            退出
-          </el-button>
-        </template>
-      </PopconfirmView>
-      <div class="about-action-spacer"></div>
-      <PopconfirmView title="你确定重启吗?" @confirm="stop(0)">
-        <template #reference>
-          <el-button bg icon="RefreshRight" text type="warning">重启</el-button>
-        </template>
-      </PopconfirmView>
-      <div class="about-action-spacer"></div>
-      <PopconfirmView title="你确定关闭吗?" @confirm="stop(1)">
-        <template #reference>
-          <el-button bg icon="SwitchButton" text type="danger">关闭</el-button>
-        </template>
-      </PopconfirmView>
-      <div class="about-action-spacer"></div>
-      <el-badge :hidden="!about.update" class="item" value="new">
-        <el-button :loading="about.version.length < 1" bg icon="Top" text type="success" @click="dialogVisible = true">
-          更新
+      <el-button type="danger" bg text icon="Back" @click="confirmLogout">退出</el-button>
+      <el-button bg text icon="RefreshRight" type="warning" @click="confirmStop(0)">重启</el-button>
+      <el-button bg text icon="SwitchButton" type="danger" @click="confirmStop(1)">关闭</el-button>
+      <el-badge :hidden="!about?.update" value="new">
+        <el-button :loading="aboutLoading" bg icon="Top" text type="success" @click="showUpdate">
+          {{ about?.update ? '发现新版本' : '检查更新' }}
         </el-button>
       </el-badge>
     </div>
+    <JvmInfoView :config="props.config"/>
   </div>
-  <el-dialog v-if="dialogVisible" v-model="dialogVisible" align-center center title="版本更新"
-             class="about-dialog">
-    <div v-if="about.update">
-      <el-form @submit.prevent label-width="auto">
-        <el-form-item label="版本号">
-          <el-link type="default" :href="`https://github.com/wushuo894/ani-rss/releases/tag/v${about.latest}`"
-                   target="_blank">
-            {{ about.latest }}
-          </el-link>
-        </el-form-item>
-        <el-form-item label="发布时间">
-          {{ about.date }}
-        </el-form-item>
-        <el-form-item label="大小">
-          {{ about['formatSize'] }}
-        </el-form-item>
-        <el-form-item label="更新内容">
-          <el-scrollbar class="about-scrollbar" :always="true">
-            <div class="markdown-body about-markdown" v-html="md.render(about.markdownBody)"></div>
-            <el-alert
-                show-icon
-                :closable="false"
-                class="about-alert"
-                title="更新依赖于Github, 需要网络环境支持"
-                type="info"
-            />
-          </el-scrollbar>
-        </el-form-item>
-      </el-form>
-    </div>
-    <div v-else>
-      <el-empty description="无更新"></el-empty>
-    </div>
-    <div class="flex about-dialog-footer">
-      <el-button bg text icon="Tickets"
-                 @click="openUrl('https://docs.wushuo.top/history')"
-                 type="primary">
-        更新历史
-      </el-button>
-      <div>
-        <el-button :disabled="!about.update" bg text icon="Check"
-                   type="success" @click="update">
-          开始更新
-        </el-button>
-        <el-button bg icon="Close" text @click="dialogVisible = false">取消</el-button>
+  <el-dialog v-model="dialogVisible" append-to-body align-center center title="版本更新"
+             width="min(560px, calc(100vw - 24px))">
+    <el-skeleton v-if="aboutLoading" :rows="3" animated/>
+    <el-alert v-else-if="!about" title="暂时无法读取版本信息，请稍后重试。" type="warning" :closable="false" show-icon/>
+    <div v-else-if="about.update" class="update-body">
+      <div class="update-summary">
+        <div class="update-versions">
+          <el-tag type="info">v{{ props.config.version || about.version }}</el-tag>
+          <span aria-hidden="true">→</span>
+          <el-link type="primary" :href="releaseUrl" target="_blank" rel="noopener noreferrer">v{{ about.latest }}</el-link>
+        </div>
+        <el-text size="small" type="info">{{ [about.date, about.formatSize].filter(Boolean).join(' · ') }}</el-text>
       </div>
+      <section class="update-notes">
+        <div class="update-notes-heading">
+          <strong>更新内容</strong>
+          <el-link type="primary" :href="releaseUrl" target="_blank" rel="noopener noreferrer">GitHub Release</el-link>
+        </div>
+        <el-scrollbar max-height="min(260px, 36vh)">
+          <div class="markdown-body about-markdown" v-html="md.render(about.markdownBody || '')"/>
+        </el-scrollbar>
+      </section>
+      <el-alert title="更新依赖于 GitHub，需要网络环境支持" type="info" :closable="false" show-icon/>
     </div>
+    <el-result v-else icon="success" title="当前已是最新版本" :sub-title="`v${props.config.version || about.version}`"/>
+    <template #footer>
+      <div class="about-dialog-footer">
+        <el-button bg text icon="Tickets" type="primary" @click="openUrl('https://docs.wushuo.top/history')">更新历史</el-button>
+        <div class="about-dialog-actions">
+          <el-button bg text @click="dialogVisible = false">取消</el-button>
+          <el-button v-if="!about" :loading="aboutLoading" type="primary" @click="loadAbout">重试</el-button>
+          <el-button v-else :disabled="!about.update" :loading="actionLoading" icon="Top" type="success"
+                     @click="update">开始更新</el-button>
+        </div>
+      </div>
+    </template>
   </el-dialog>
 </template>
 
 <script setup>
-import {onMounted, ref} from "vue";
-import {ElMessage, ElText} from "element-plus";
-import PopconfirmView from "@/view/custom/PopconfirmView.vue";
+import {computed, onMounted, ref} from "vue";
+import {ElMessage, ElMessageBox} from "element-plus";
+import JvmInfoView from "./JvmInfoView.vue";
 import {Book, Github, Telegram} from "@vicons/fa";
 
 import markdownit from 'markdown-it'
@@ -122,6 +95,7 @@ let md = markdownit({
 md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
   const token = tokens[idx]
   token.attrSet('target', '_blank') // 强制添加属性
+  token.attrSet('rel', 'noopener noreferrer')
   return self.renderToken(tokens, idx, options)
 }
 
@@ -130,8 +104,9 @@ md.use(MarkdownItGitHubAlerts)
 const actionLoading = ref(false)
 
 const stop = (status) => {
+  if (actionLoading.value) return
   actionLoading.value = true
-  http.stop(status)
+  return http.stop(status)
       .then(res => {
         ElMessage.success(res.message)
         setTimeout(() => {
@@ -145,12 +120,13 @@ const stop = (status) => {
 }
 
 const update = async () => {
+  if (actionLoading.value || !about.value?.update) return
   let sleep = ms => {
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
   actionLoading.value = true
-  http.update()
+  return http.update()
       .then(async res => {
         ElMessage.success(res.message)
         for (let i = 0; i < 24; i++) {
@@ -167,31 +143,67 @@ const update = async () => {
         }
         ElMessage.error("重启时遇到错误")
       })
+      .catch(() => {})
       .finally(() => {
         actionLoading.value = false
       })
 }
 
-const about = ref({
-  'version': '',
-  'latest': '',
-  'update': false,
-  'markdownBody': ''
-})
+const about = ref(null)
+const aboutLoading = ref(false)
+const releaseUrl = computed(() => `https://github.com/wushuo894/ani-rss/releases/tag/v${about.value?.latest || ''}`)
 
-onMounted(() => {
-  http.about()
-      .then(res => {
-        about.value = res.data
-      })
-})
+const loadAbout = async () => {
+  if (aboutLoading.value) return
+  aboutLoading.value = true
+  try {
+    const {data} = await http.about()
+    about.value = data || null
+  } catch {
+    about.value = null
+  } finally {
+    aboutLoading.value = false
+  }
+}
+
+const showUpdate = () => {
+  dialogVisible.value = true
+  if (!about.value) loadAbout()
+}
+
+const confirmStop = async status => {
+  const restart = status === 0
+  try {
+    await ElMessageBox.confirm(
+        restart ? '重启期间服务将短暂中断，是否继续？' : '关闭后需要手动重新启动服务，是否继续？',
+        restart ? '重启服务' : '关闭服务',
+        {type: restart ? 'warning' : 'error', confirmButtonText: restart ? '确认重启' : '确认关闭',
+          confirmButtonClass: restart ? 'el-button--warning' : 'el-button--danger', cancelButtonText: '取消'}
+    )
+    await stop(status)
+  } catch {
+    // 取消确认时不调用服务接口。
+  }
+}
+
+const confirmLogout = async () => {
+  try {
+    await ElMessageBox.confirm('退出后需要重新登录，是否继续？', '退出登录',
+        {type: 'info', confirmButtonText: '确认退出', cancelButtonText: '取消'})
+    logout()
+  } catch {
+    // 取消确认时保留登录状态。
+  }
+}
+
+onMounted(loadAbout)
 
 let logout = () => {
   authorization.value = ''
   location.reload()
 }
 
-let openUrl = (url) => window.open(url)
+let openUrl = url => window.open(url, '_blank', 'noopener,noreferrer')
 
 let dialogVisible = ref(false)
 let props = defineProps(['config'])
@@ -218,34 +230,46 @@ let props = defineProps(['config'])
   align-items: center;
 }
 
+.about-actions, .about-dialog-footer, .about-dialog-actions, .update-versions, .update-notes-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .about-actions {
+  justify-content: center;
   margin-bottom: 8px;
 }
 
-.about-action-spacer {
-  margin: 6px;
+.about-actions .el-button, .about-dialog-actions .el-button {
+  margin-left: 0;
 }
 
-.about-dialog {
-  max-width: 500px;
+.about-dialog-footer, .update-notes-heading {
+  justify-content: space-between;
 }
 
-.about-scrollbar {
-  margin-bottom: 16px;
-  max-height: 400px;
+.update-body {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.update-summary, .update-notes {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--el-border-radius-small);
+  background: var(--el-fill-color-lighter);
+}
+
+.update-versions, .update-notes-heading {
+  margin-bottom: 8px;
 }
 
 .about-markdown {
-  width: 800px;
-}
-
-.about-alert {
-  margin-top: 8px;
-}
-
-.about-dialog-footer {
-  width: 100%;
-  justify-content: space-between;
+  overflow-wrap: anywhere;
 }
 
 #button-list > button {

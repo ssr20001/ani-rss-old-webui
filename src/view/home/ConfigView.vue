@@ -22,7 +22,7 @@
         <el-tab-pane label="代理设置" :lazy="true">
           <ProxyView v-model:config="config"/>
         </el-tab-pane>
-        <el-tab-pane label="登录设置" :lazy="true">
+        <el-tab-pane label="登录设置" name="login" :lazy="true">
           <LoginConfigView :config="config"/>
         </el-tab-pane>
         <el-tab-pane label="通知" :lazy="true">
@@ -36,7 +36,9 @@
           <AfdianView :config="config"/>
         </el-tab-pane>
         <el-tab-pane label="关于" name="about" :lazy="true">
-          <AboutView :config="config"/>
+          <el-scrollbar max-height="min(500px, 55vh)">
+            <AboutView :config="config"/>
+          </el-scrollbar>
         </el-tab-pane>
       </el-tabs>
       <div class="action">
@@ -81,8 +83,8 @@ watch(dialogVisible, visible => {
 
 const activeName = ref('download')
 
-const show = (update) => {
-  activeName.value = update ? 'about' : 'download'
+const show = (update, tab = update ? 'about' : 'download') => {
+  activeName.value = tab
   dialogVisible.value = true
   loading.value = true
   http.config()

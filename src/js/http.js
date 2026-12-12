@@ -99,41 +99,6 @@ export let updateWebUI = () => api.post('api/webui/update')
 export let deleteWebUI = () => api.post('api/webui/delete')
 
 /**
- * 获取Mikan番剧列表
- * @param text 关键词
- * @param season 季度
- * @returns {Promise<unknown>}
- */
-export let mikan = (text, season) => api.post(`api/mikan?text=${text}`, season)
-
-/**
- * 获取Mikan番剧的字幕组列表
- * @param url 番剧url
- * @returns {Promise<unknown>}
- */
-export let mikanGroup = (url) => api.post(`api/mikanGroup?url=${url}`)
-
-/**
- * 获取AniBT番剧的字幕组列表
- * @param url 番剧url
- * @returns {Promise<unknown>}
- */
-export let aniBTGroup = (url) => api.post(`api/aniBTGroup?bgmId=${url}`)
-
-/**
- * 获取AnimeGarden番剧列表
- * @returns {Promise<unknown>}
- */
-export let animeGardenList = (bgmUrl) => api.post(`api/animeGardenList?bgmUrl=${bgmUrl}`)
-
-/**
- * 获取AnimeGarden番剧的字幕组列表
- * @param bgmId 番剧ID
- * @returns {Promise<unknown>}
- */
-export let animeGardenGroup = (bgmId) => api.post(`api/animeGardenGroup?bgmId=${bgmId}`)
-
-/**
  * 刷新全部订阅
  * @returns {Promise<unknown>}
  */
@@ -411,19 +376,6 @@ export let getCollectionSubgroup = (info) => api.post('api/getCollectionSubgroup
  * @returns {Promise<unknown>}
  */
 export let getAniBySubjectId = (id) => api.post(`api/getAniBySubjectId?id=${id}`)
-
-/**
- * 获取AniBT番剧列表
- * @param season 季度
- * @param bgmUrl
- * @param text
- * @returns {Promise<unknown>}
- */
-export let aniBT = (season, bgmUrl, text) => api.post('api/aniBT', {
-    season,
-    bgmUrl,
-    title: text
-})
 
 /**
  * 删除缓存的种子

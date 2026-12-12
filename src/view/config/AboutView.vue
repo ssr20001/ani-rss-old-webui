@@ -31,7 +31,7 @@
         </el-button>
       </el-badge>
     </div>
-    <JvmInfoView :config="props.config"/>
+    <JvmInfoView :config="props.config" :active="props.active"/>
   </div>
   <el-dialog v-model="dialogVisible" append-to-body align-center center title="版本更新"
              width="min(560px, calc(100vw - 24px))">
@@ -206,7 +206,7 @@ let logout = () => {
 let openUrl = url => window.open(url, '_blank', 'noopener,noreferrer')
 
 let dialogVisible = ref(false)
-let props = defineProps(['config'])
+let props = defineProps({config: Object, active: {type: Boolean, default: true}})
 
 </script>
 

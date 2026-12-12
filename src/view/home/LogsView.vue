@@ -40,7 +40,6 @@
 <script setup>
 import {onMounted, ref} from "vue";
 import {authorization} from "@/js/global.js";
-import {ElMessageBox} from "element-plus";
 
 import {createOnigurumaEngine} from 'shiki/engine/oniguruma'
 import log from 'shiki/langs/log'
@@ -107,13 +106,10 @@ const clear = async () => {
   if (clearLoading.value) return
   clearLoading.value = true
   try {
-    await ElMessageBox.confirm('清空后所有运行日志将被永久移除，无法恢复，是否继续？', '清空日志', {
-      type: 'warning', confirmButtonText: '确认清空', confirmButtonClass: 'el-button--danger', cancelButtonText: '取消'
-    })
     await http.clearLogs()
     getLogs()
   } catch {
-    // 取消操作不清空日志；接口错误由请求层展示。
+    // 接口错误由请求层展示。
   } finally {
     clearLoading.value = false
   }

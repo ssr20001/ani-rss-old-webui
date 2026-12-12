@@ -442,7 +442,7 @@ let mikanCallback = v => {
   let newMatch = JSON.parse(match).map(s => `{{${subgroup}}}:${s}`)
 
   // 剔除旧的同字幕组规则
-  props.ani.match = props.ani.match.filter(it => it.indexOf(`{{${subgroup}}}:`) !== 0)
+  props.ani.match = (props.ani.match || []).filter(it => it.indexOf(`{{${subgroup}}}:`) !== 0)
 
   props.ani.match.push(...newMatch)
 }

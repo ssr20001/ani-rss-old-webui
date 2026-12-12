@@ -233,7 +233,9 @@ let bgmCallback = it => {
 }
 
 let rssCallback = v => {
-  let {subgroup, match, url, bgmUrl} = v
+  let {subgroup, match, url, bgmUrl, type} = v
+  // Source codes for list/groups differ from rssToAni.type.
+  if (['mikan', 'ani-bt', 'anime-garden'].includes(type)) activeName.value = type
   ani.value.url = url
   ani.value.bgmUrl = bgmUrl
   ani.value.subgroup = subgroup

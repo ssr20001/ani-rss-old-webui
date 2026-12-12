@@ -128,7 +128,7 @@ const config = ref({
 let show = () => {
   editIndex.value = -1
   dialogVisible.value = true
-  standbyRss.value = JSON.parse(JSON.stringify(props.ani.standbyRssList))
+  standbyRss.value = JSON.parse(JSON.stringify(props.ani.standbyRssList || []))
 
   http.config()
       .then(res => {
@@ -177,14 +177,14 @@ let move = (index, offset) => {
 let mikanCallback = v => {
   let {subgroup, match, url} = v
 
-  let later = plus()
+  let later = standbyRss.value.find(item => item.url === url) || plus()
   later.url = url
   later.label = subgroup
 
   let newMatch = JSON.parse(match).map(s => `{{${subgroup}}}:${s}`)
 
   // 剔除旧的同字幕组规则
-  props.ani.match = props.ani.match.filter(it => it.indexOf(`{{${subgroup}}}:`) !== 0)
+  props.ani.match = (props.ani.match || []).filter(it => it.indexOf(`{{${subgroup}}}:`) !== 0)
 
   props.ani.match.push(...newMatch)
 

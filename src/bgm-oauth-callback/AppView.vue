@@ -1,153 +1,142 @@
 <template>
-  <div class="page">
-    <el-card shadow="never" class="card">
-      <template #header>
-        <div class="card-header">
-          <span>授权结果</span>
+  <main class="oauth-page">
+    <el-card shadow="never" class="oauth-card">
+      <div class="oauth-heading">
+        <span class="oauth-icon" :class="`is-${loading ? 'loading' : type}`" aria-hidden="true">
+          <el-icon v-if="loading" class="is-loading"><Loading/></el-icon>
+          <el-icon v-else-if="type === 'success'"><CircleCheckFilled/></el-icon>
+          <el-icon v-else><CircleCloseFilled/></el-icon>
+        </span>
+        <div role="status">
+          <h1>{{ loading ? '正在验证 Bangumi 授权…' : type === 'success' ? 'Bangumi 授权成功' : 'Bangumi 授权失败' }}</h1>
+          <p>{{ loading ? '请稍候，正在同步账号信息' : text }}</p>
         </div>
-      </template>
-      <div>
-        <div v-if="me">
-          <el-descriptions direction="vertical" border>
-            <el-descriptions-item :rowspan="2" :width="140" label="头像" align="center">
-              <el-avatar :src="me?.avatar?.large"/>
-            </el-descriptions-item>
-            <el-descriptions-item label="用户名">
-              <el-text v-if="me.username">
-                {{ me.username }}
-              </el-text>
-              <el-text v-else>
-                {{ me.id }}
-              </el-text>
-            </el-descriptions-item>
-            <el-descriptions-item label="主页">
-              {{ me.url }}
-            </el-descriptions-item>
-            <el-descriptions-item label="邮箱">
-              {{ me.email }}
-            </el-descriptions-item>
-            <el-descriptions-item label="注册日期">
-              <el-text>
-                {{ me.regTime }}
-              </el-text>
-            </el-descriptions-item>
-            <el-descriptions-item label="授权剩余过期时间">
-              <el-tag type="success" v-if="me.expiresDays > 3">
-                {{ me.expiresDays }} 天
-              </el-tag>
-              <el-tag type="danger" v-else>
-                {{ me.expiresDays }} 天
-              </el-tag>
-            </el-descriptions-item>
-            <el-descriptions-item label="签名">
-              <el-text v-if="me.sign">
-                {{ me.sign }}
-              </el-text>
-              <el-text v-else>
-                无
-              </el-text>
-            </el-descriptions-item>
-          </el-descriptions>
-        </div>
-        <el-alert
-            class="result"
-            :title="text"
-            :type="type"
-            v-loading.fullscreen.lock="loading"
-            :closable="false"
-        />
       </div>
+      <section v-if="me" class="oauth-profile">
+        <div class="profile-heading">
+          <el-avatar :size="58" :src="me.avatar?.large">
+            {{ String(me.nickname || me.username || me.id || 'B').slice(0, 1).toUpperCase() }}
+          </el-avatar>
+          <div class="profile-identity">
+            <strong>{{ me.nickname || me.username || me.id }}</strong>
+            <small v-if="me.nickname && me.username">@{{ me.username }}</small>
+            <p>{{ me.sign || '暂无个性签名' }}</p>
+          </div>
+          <el-tag :type="me.expiresDays > 3 ? 'success' : 'danger'">剩余 {{ me.expiresDays }} 天</el-tag>
+        </div>
+        <dl>
+          <div v-if="me.url"><dt>个人主页</dt><dd><el-link :href="me.url" target="_blank" rel="noopener noreferrer">{{ me.url }}</el-link></dd></div>
+          <div v-if="me.email"><dt>绑定邮箱</dt><dd>{{ me.email }}</dd></div>
+          <div v-if="me.regTime"><dt>注册日期</dt><dd>{{ me.regTime }}</dd></div>
+        </dl>
+      </section>
       <template #footer>
-        <div class="footer">
-          <el-button bg text @click="close">关闭</el-button>
+        <div class="oauth-footer">
+          <el-text size="small" type="info">ANI-RSS · Bangumi OAuth</el-text>
+          <div>
+            <el-button v-if="me?.url" bg text @click="openProfile">访问主页</el-button>
+            <el-button type="primary" @click="close">关闭窗口</el-button>
+          </div>
         </div>
       </template>
     </el-card>
-  </div>
+  </main>
 </template>
 
 <script setup>
 import {onMounted, ref} from 'vue'
-import {init} from "@/js/global.js";
-import api from "@/js/api.js";
-import * as http from "@/js/http.js";
+import {init} from '@/js/global.js'
+import api from '@/js/api.js'
+import {meBgm} from '@/js/http.js'
 
-const type = ref('success')
+const type = ref('error')
 const text = ref('')
 const loading = ref(false)
 const me = ref(null)
+const close = () => window.close()
+const openProfile = () => window.open(me.value.url, '_blank', 'noopener,noreferrer')
 
-const close = () => {
-  window.close()
-}
-
-const loadMe = async () => {
-  return http.meBgm()
-      .then(res => {
-        me.value = res.data
-      });
-}
-
-const load = async (code) => {
+const load = async code => {
   loading.value = true
-  api.post(`api/bgm/oauth/callback?code=${code}`)
-      .then(async res => {
-        let {code, message} = res
-        type.value = code === 200 ? 'success' : 'error'
-
-        if (code === 200) {
-          await loadMe()
-        }
-
-        text.value = message
-      })
-      .finally(() => {
-        loading.value = false
-      })
-}
-
-onMounted(() => {
-  const url = new URL(location.href)
-  const code = url.searchParams.get('code')
-  if (!code) {
+  try {
+    const result = await api.post(`api/bgm/oauth/callback?code=${encodeURIComponent(code)}`)
+    const {data} = await meBgm()
+    me.value = data
+    type.value = 'success'
+    text.value = result.message || '授权已完成，现在可以关闭此窗口'
+  } catch (error) {
     type.value = 'error'
-    text.value = 'code 为空'
+    text.value = error?.message || '请求授权回调失败，请返回设置页重新发起授权'
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(() => {
+  const code = new URL(location.href).searchParams.get('code')
+  if (!code) {
+    text.value = '缺少授权参数 code，请从设置页重新发起授权'
     return
   }
   load(code)
 })
-
 init()
 </script>
 
 <style scoped>
-:global(body) {
-  margin: 0;
-  padding: 0;
+.oauth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.oauth-card {
+  width: min(520px, 100%);
+  border-radius: 18px;
+}
+.oauth-heading, .profile-heading, .oauth-footer {
   display: flex;
-  justify-content: center;
   align-items: center;
-  height: 100vh;
+  gap: 14px;
 }
-
-.page {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: 100%;
+.oauth-heading h1 {
+  font-size: 18px;
+  line-height: 1.3;
 }
-
-.card {
-  min-width: 480px;
+.oauth-heading p, .profile-identity p {
+  margin-top: 4px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
-
-.result {
-  margin-top: 8px;
+.oauth-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  font-size: 24px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
+.oauth-icon.is-success { color: var(--el-color-success); }
+.oauth-icon.is-error { color: var(--el-color-danger); }
+.oauth-icon.is-loading { color: var(--el-color-primary); }
+.oauth-profile {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--el-border-color-light);
+  background: var(--el-fill-color-lighter);
+}
+.profile-heading { flex-wrap: wrap; }
+.profile-identity { flex: 1; min-width: 100px; }
+.profile-identity small { display: block; color: var(--el-text-color-secondary); }
+.oauth-profile dl { margin-top: 12px; display: grid; gap: 10px; }
+.oauth-profile dt { color: var(--el-text-color-secondary); font-size: 12px; }
+.oauth-profile dd { margin-top: 4px; overflow-wrap: anywhere; }
+.oauth-footer { justify-content: space-between; flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .oauth-footer { flex-direction: column-reverse; align-items: stretch; }
+  .oauth-footer > div { text-align: right; }
 }
 </style>

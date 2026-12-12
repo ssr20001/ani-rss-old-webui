@@ -1,17 +1,18 @@
 <template>
-  <el-dialog v-model="dialogVisible" align-center center width="300" title="评分">
-    <div v-loading="loading">
+  <el-dialog v-model="dialogVisible" align-center center width="min(390px, calc(100vw - 32px))" title="评分">
+    <el-skeleton v-if="loading" :rows="3" animated/>
+    <div v-else>
       <div class="flex bgm-rate-rate-container">
         <el-rate v-model="ani.score"
                  :max="10"
-                 :min="0"/>
+                 :min="0" :disabled="saving"/>
       </div>
       <div class="bgm-rate-text-container">
         <p v-if="ani.score > 0" class="bgm-rate-text">{{ texts[ani.score - 1] }}</p>
       </div>
       <div class="flex bgm-rate-button-container">
-        <el-button :icon="Ban" bg text @click="clearRate">清空评分</el-button>
-        <el-button :icon="Save" bg text @click="setRate(ani)">保存评分</el-button>
+        <el-button :icon="Ban" bg text :loading="saving" :disabled="!ani.score" @click="clearRate">清空评分</el-button>
+        <el-button :icon="Save" bg text :loading="saving" @click="setRate(ani)">保存评分</el-button>
       </div>
     </div>
   </el-dialog>
@@ -37,10 +38,10 @@ let ani = ref({
 })
 
 let loading = ref(false);
+const saving = ref(false)
 
 let show = (v) => {
   ani.value = JSON.parse(JSON.stringify(v))
-  ani.value.score = 0
 
   let tmpAni = JSON.parse(JSON.stringify(ani.value))
   tmpAni.score = null
@@ -50,9 +51,17 @@ let show = (v) => {
   dialogVisible.value = true
 }
 
-let clearRate = () => {
-  ani.value.score = 0
-  rate(ani.value)
+let clearRate = async () => {
+  if (saving.value || loading.value) return
+  saving.value = true
+  try {
+    const {data} = await http.rate({...ani.value, score: 0})
+    ani.value.score = data
+  } catch {
+    // 请求层统一提示错误。
+  } finally {
+    saving.value = false
+  }
 }
 
 let rate = (v) => {
@@ -61,13 +70,15 @@ let rate = (v) => {
       .then(res => {
         ani.value.score = res.data
       })
+      .catch(() => {})
       .finally(() => {
         loading.value = false
       })
 }
 
 let setRate = (v) => {
-  loading.value = true
+  if (saving.value || loading.value) return
+  saving.value = true
   http.setRate(v)
       .then(res => {
         ani.value.score = res.data
@@ -77,8 +88,9 @@ let setRate = (v) => {
           ElMessage.success(message)
         }
       })
+      .catch(() => {})
       .finally(() => {
-        loading.value = false
+        saving.value = false
       })
 }
 

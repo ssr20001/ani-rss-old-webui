@@ -46,13 +46,13 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useClipboard} from '@vueuse/core'
 import {ElMessage} from 'element-plus'
 import {formatSize, formatTime} from '@/js/format.js'
 import {jvm} from '@/js/http.js'
 
-const props = defineProps(['config'])
+const props = defineProps({config: Object, active: {type: Boolean, default: true}})
 const info = ref(null)
 const loading = ref(false)
 const error = ref('')
@@ -142,7 +142,9 @@ const copyDiagnosticInfo = async () => {
   }
 }
 
-onMounted(loadJvmInfo)
+watch(() => props.active, active => {
+  if (active) loadJvmInfo()
+}, {immediate: true})
 </script>
 
 <style scoped>

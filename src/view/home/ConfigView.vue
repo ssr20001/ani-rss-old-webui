@@ -37,7 +37,7 @@
         </el-tab-pane>
         <el-tab-pane label="关于" name="about" :lazy="true">
           <el-scrollbar max-height="min(500px, 55vh)">
-            <AboutView :config="config"/>
+            <AboutView :config="config" :active="dialogVisible && activeName === 'about'"/>
           </el-scrollbar>
         </el-tab-pane>
       </el-tabs>

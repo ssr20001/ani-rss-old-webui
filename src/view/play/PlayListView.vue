@@ -1,8 +1,9 @@
 <template>
   <PlayStartView ref="playStartRef"/>
   <el-dialog v-model="dialogVisible" :title="ani.title" center>
-    <div v-loading="listLoading" v-if="list.length || listLoading">
-      <el-scrollbar style="height: 500px;">
+    <el-skeleton v-if="listLoading" :rows="6" animated/>
+    <div v-else-if="list.length">
+      <el-scrollbar max-height="60vh">
         <div class="grid-container">
           <div v-for="it in list">
             <el-card shadow="never">
@@ -67,10 +68,11 @@ const show = (it) => {
   dialogVisible.value = true
   http.playList(it)
       .then(res => {
-        list.value = res.data.map(it => {
+        list.value = (res.data || []).map(it => {
           return {...it, lastModifyFormat: fromNow(it['lastModify'])}
         })
       })
+      .catch(() => {})
       .finally(() => {
         listLoading.value = false
       })

@@ -1,7 +1,7 @@
 import {access, readFile} from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
-import {createWebUIManifest} from './webui-manifest.mjs'
+import {createPluginManifest} from './webui-manifest.mjs'
 
 const distDir = path.resolve(process.argv[2] ?? 'dist')
 await access(path.join(distDir, 'index.html'))
@@ -14,12 +14,13 @@ if (!originalAssets.some(asset => asset.endsWith('.js')) || !originalAssets.some
 }
 await Promise.all(originalAssets.map(asset => access(path.join(distDir, asset))))
 
-const manifestPath = path.join(distDir, 'webui.json')
+const manifestPath = path.join(distDir, 'plugin.json')
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
-const normalized = createWebUIManifest(manifest)
+const normalized = createPluginManifest(manifest)
 
 if (JSON.stringify(manifest) !== JSON.stringify(normalized)) {
-    throw new Error('dist/webui.json contains unsupported fields or unnormalized values')
+    throw new Error('dist/plugin.json contains unsupported fields or unnormalized values')
 }
+await access(path.join(distDir, 'bgm-oauth-callback.html'))
 
-console.log(`Verified ${manifest.repo} WebUI ${manifest.version} (${manifest.filename})`)
+console.log(`Verified ${manifest.repo} WebUI plugin ${manifest.version} (${manifest.filename})`)

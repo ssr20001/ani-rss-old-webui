@@ -22,9 +22,9 @@
                   <span class="notification-status" :class="{ 'is-enabled': it['enable'] }"
                         role="img" :aria-label="it['enable'] ? '已启用' : '已禁用'" tabindex="0"/>
                 </el-tooltip>
-                <el-tooltip :content="getLabel(it['notificationType'])" placement="top">
+                <el-tooltip :content="resolveCardLabel(it)" placement="top">
                   <p class="notification-card-title">
-                    {{ getLabel(it['notificationType']) }}
+                    {{ resolveCardLabel(it) }}
                   </p>
                 </el-tooltip>
               </div>
@@ -91,11 +91,24 @@
 
 <script setup>
 import NotificationConfigView from "./NotificationConfigView.vue";
-import {ref} from "vue";
+import {onMounted, ref} from "vue";
 
 import {getLabel} from "@/js/notification-type.js";
 import {Delete, Edit, SwitchButton} from "@element-plus/icons-vue";
-import {newNotification} from "@/js/http.js";
+import {newNotification, notificationPlugins} from "@/js/http.js";
+
+const pluginList = ref([])
+const resolveCardLabel = item => {
+  if (item?.notificationType === 'PLUGIN') {
+    return pluginList.value.find(plugin => plugin.id === item.pluginName)?.name || item.pluginName || '插件通知'
+  }
+  return getLabel(item?.notificationType)
+}
+onMounted(() => {
+  notificationPlugins()
+      .then(res => { if (Array.isArray(res.data)) pluginList.value = res.data.filter(plugin => plugin?.id) })
+      .catch(() => {})
+})
 
 let addLoading = ref(false)
 

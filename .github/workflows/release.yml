@@ -75,12 +75,20 @@ jobs:
       - name: Build release
         run: pnpm build
 
-      - name: Verify WebUI package
+      - name: Verify WebUI plugin resources
         run: pnpm verify
 
-      - name: Create uploadable archive
-        working-directory: dist
-        run: zip -q -r ../ani-rss-old-webui.zip .
+      - name: Create uploadable WebUI plugin JAR
+        run: |
+          staging="$(mktemp -d "$RUNNER_TEMP/ani-rss-webui.XXXXXX")"
+          trap 'rm -rf "$staging"' EXIT
+          mkdir -p "$staging/META-INF/resources"
+          cp -a dist/. "$staging/META-INF/resources/"
+          mv "$staging/META-INF/resources/plugin.json" "$staging/plugin.json"
+          (cd "$staging" && zip -q -r "$GITHUB_WORKSPACE/ani-rss-old-webui.jar" .)
+          unzip -t ani-rss-old-webui.jar
+          unzip -p ani-rss-old-webui.jar plugin.json | jq -e '.type == "webui" and .filename == "ani-rss-old-webui.jar"'
+          unzip -l ani-rss-old-webui.jar META-INF/resources/index.html META-INF/resources/original.html
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3
@@ -89,4 +97,4 @@ jobs:
           body_path: UPDATE.md
           tag_name: ${{ steps.release.outputs.tag }}
           token: ${{ secrets.GITHUB_TOKEN }}
-          files: ani-rss-old-webui.zip
+          files: ani-rss-old-webui.jar

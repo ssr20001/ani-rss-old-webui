@@ -80,23 +80,13 @@ export let jvm = () => api.post('api/jvm', null, {silent: true})
  */
 export let update = () => api.post('api/update')
 
-/**
- * 获取已安装 WebUI 的更新信息
- * @returns {Promise<unknown>}
- */
-export let getWebUIUpdate = () => api.post('api/webui/getUpdate')
-
-/**
- * 更新已安装 WebUI
- * @returns {Promise<unknown>}
- */
-export let updateWebUI = () => api.post('api/webui/update')
-
-/**
- * 删除已安装 WebUI，恢复内置界面
- * @returns {Promise<unknown>}
- */
-export let deleteWebUI = () => api.post('api/webui/delete')
+// ANI-RSS 4.x 插件管理（WebUI、下载器和通知统一通过插件加载）。
+export let plugins = (refresh = false) => api.post(`api/plugins?refresh=${refresh}`)
+export let installPlugin = plugin => api.post('api/plugins/install', plugin)
+export let updateAllPlugins = () => api.post('api/plugins/updateAll')
+export let deletePlugin = filename => api.post(`api/plugins/delete?filename=${encodeURIComponent(filename)}`)
+export let downloadTools = () => api.post('api/downloadTools')
+export let notificationPlugins = () => api.post('api/notificationPlugins')
 
 /**
  * 刷新全部订阅

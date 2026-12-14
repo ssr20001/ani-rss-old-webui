@@ -1,5 +1,9 @@
 export let notificationTypeList = [
     {
+        name: 'PLUGIN',
+        label: '插件通知'
+    },
+    {
         name: 'TELEGRAM',
         label: 'TG 通知'
     },

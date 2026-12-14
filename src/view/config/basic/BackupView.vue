@@ -17,7 +17,7 @@ let uploadRef = ref()
 let importConfig = () => {
   ElMessageBox.confirm(
       `<strong style="color: var(--el-color-danger);">
-        将会覆盖掉现有的设置、订阅、下载记录, 是否执意继续?
+        将会覆盖掉现有的设置、订阅、下载记录与插件, 是否执意继续?
        </strong>`,
       '警告',
       {

@@ -1,8 +1,8 @@
 <template>
   <div class="content flex">
-    <el-button bg @click="exportConfig" icon="Upload">导出设置</el-button>
-    <el-button bg @click="importConfig" icon="Download">导入设置</el-button>
-    <UploadView ref="uploadRef" url="api/importConfig" :extensions="['zip']" :callback="callback"/>
+    <el-button bg @click="exportBackup" icon="Upload">导出设置</el-button>
+    <el-button bg @click="importBackup" icon="Download">导入设置</el-button>
+    <UploadView ref="uploadRef" url="api/importBackup" :extensions="['zip']" :callback="callback"/>
   </div>
 </template>
 <script setup>
@@ -14,10 +14,10 @@ import UploadView from "@/view/custom/UploadView.vue";
 
 let uploadRef = ref()
 
-let importConfig = () => {
+let importBackup = () => {
   ElMessageBox.confirm(
       `<strong style="color: var(--el-color-danger);">
-        将会覆盖掉现有的设置、订阅、下载记录, 是否执意继续?
+        将会覆盖掉现有的设置、订阅、下载记录与插件, 是否执意继续?
        </strong>`,
       '警告',
       {
@@ -47,9 +47,9 @@ let callback = res => {
   }, 1000)
 }
 
-let exportConfig = () => {
+let exportBackup = () => {
   let element = document.createElement('a');
-  element.href = `api/exportConfig?s=${authorization.value}`
+  element.href = `api/exportBackup?s=${encodeURIComponent(authorization.value)}`
 
   document.body.appendChild(element);
 

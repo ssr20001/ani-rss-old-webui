@@ -32,6 +32,11 @@
             </el-scrollbar>
           </div>
         </el-tab-pane>
+        <el-tab-pane label="插件" name="plugins" :lazy="true">
+          <el-scrollbar max-height="500px" style="padding: 0 12px;">
+            <PluginView :active="dialogVisible && activeName === 'plugins'"/>
+          </el-scrollbar>
+        </el-tab-pane>
         <el-tab-pane :lazy="true" label="捐赠" name="afdian">
           <AfdianView :config="config"/>
         </el-tab-pane>
@@ -62,6 +67,7 @@ import BasicView from "@/view/config/BasicView.vue";
 import AboutView from "@/view/config/AboutView.vue";
 import LoginConfigView from "@/view/config/LoginConfigView.vue";
 import AfdianView from "@/view/config/AfdianView.vue";
+import PluginView from "@/view/config/PluginView.vue";
 import {configData, normalizeConfig} from "@/js/config.js";
 import * as http from "@/js/http.js";
 import {applyThemeUrl} from "@/js/global.js";

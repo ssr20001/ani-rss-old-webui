@@ -6,18 +6,24 @@ import Components from 'unplugin-vue-components/vite'
 import {ElementPlusResolver} from 'unplugin-vue-components/resolvers'
 import compression from 'vite-plugin-compression'
 import {readFileSync} from 'node:fs'
-import {createWebUIManifest} from './scripts/webui-manifest.mjs'
+import {createPluginManifest} from './scripts/webui-manifest.mjs'
 
 let serverHost = process.env['SERVER_HOST'];
 
 let dirname = import.meta.dirname;
 let packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
-let webUIManifest = createWebUIManifest({
-    owner: 'wushuo894',
+let webUIManifest = createPluginManifest({
+    id: packageJson.name,
+    name: 'ANI-RSS Old WebUI',
+    author: 'ssr20001',
+    description: 'ANI-RSS 旧版界面，支持切换到随包新版界面',
+    owner: 'ssr20001',
     repo: packageJson.name,
     version: packageJson.version,
-    filename: `${packageJson.name}.zip`
+    filename: `${packageJson.name}.jar`,
+    minVersion: '4.0.0',
+    homepage: 'https://github.com/ssr20001/ani-rss-old-webui'
 })
 
 let webUIManifestPlugin = () => ({
@@ -25,7 +31,7 @@ let webUIManifestPlugin = () => ({
     generateBundle() {
         this.emitFile({
             type: 'asset',
-            fileName: 'webui.json',
+            fileName: 'plugin.json',
             source: `${JSON.stringify(webUIManifest, null, 2)}\n`
         })
     }
@@ -45,7 +51,9 @@ export default defineConfig({
     },
     plugins: [
         webUIManifestPlugin(),
-        vue(),
+        vue({
+            template: {compilerOptions: {isCustomElement: tag => tag === 'movi-player'}}
+        }),
         AutoImport({
             imports: ['vue'],
             resolvers: [ElementPlusResolver()]
@@ -96,8 +104,8 @@ export default defineConfig({
                             test: /node_modules[\\/](@element-plus[\\/]icons-vue)/,
                         },
                         {
-                            name: 'artplayer',
-                            test: /node_modules[\\/](artplayer|artplayer-plugin-multiple-subtitles)/,
+                            name: 'movi-player',
+                            test: /node_modules[\\/]movi-player/,
                         },
                         {
                             name: 'shiki',

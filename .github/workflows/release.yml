@@ -53,6 +53,12 @@ jobs:
           runtime: node@24
           install: false
 
+      - name: Set up JDK for JAR packaging
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
       - name: Resolve version from package.json
         id: release
         run: |
@@ -69,18 +75,8 @@ jobs:
       - name: Install original frontend dependencies
         run: pnpm --dir "$ANI_RSS_UI_DIR" install --frozen-lockfile
 
-      - name: Test
-        run: pnpm test
-
-      - name: Build release
-        run: pnpm build
-
-      - name: Verify WebUI package
-        run: pnpm verify
-
-      - name: Create uploadable archive
-        working-directory: dist
-        run: zip -q -r ../ani-rss-old-webui.zip .
+      - name: Build and verify WebUI plugin JAR
+        run: pnpm package
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v3
@@ -89,4 +85,4 @@ jobs:
           body_path: UPDATE.md
           tag_name: ${{ steps.release.outputs.tag }}
           token: ${{ secrets.GITHUB_TOKEN }}
-          files: ani-rss-old-webui.zip
+          files: dist/ani-rss-old-webui.jar

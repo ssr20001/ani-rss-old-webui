@@ -67,7 +67,7 @@ const loadJvmInfo = async () => {
     if (!data) throw new Error('未返回 JVM 信息')
     info.value = data
   } catch {
-    error.value = '暂时无法读取 JVM 信息，请刷新重试。此功能需要 ANI-RSS 3.3.8 或更高版本。'
+    error.value = '暂未获取到 JVM 运行信息，请点击右上角「刷新」重试'
   } finally {
     loading.value = false
   }

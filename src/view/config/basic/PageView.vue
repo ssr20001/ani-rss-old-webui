@@ -102,51 +102,6 @@
         CSS
       </el-button>
     </el-form-item>
-    <el-form-item label="WebUI">
-      <div class="webui-actions">
-        <UploadView
-            :disabled="!!webUIAction"
-            :callback="uploadCallback"
-            :extensions="['zip']"
-            url="api/webui/upload">
-          <template #default="{ uploading }">
-            <el-button :loading="uploading" bg icon="Upload">上传 ZIP</el-button>
-          </template>
-        </UploadView>
-        <el-button
-            :disabled="!!webUIAction"
-            :loading="webUIAction === 'check'"
-            bg
-            icon="Refresh"
-            @click="checkWebUIUpdate">
-          检查更新
-        </el-button>
-        <el-button
-            :disabled="!webUIUpdateInfo?.update || !!webUIAction"
-            :loading="webUIAction === 'update'"
-            bg
-            icon="Top"
-            type="success"
-            @click="updateWebUI">
-          更新<span v-if="webUIUpdateInfo?.latest">至 v{{ webUIUpdateInfo.latest }}</span>
-        </el-button>
-        <PopconfirmView title="删除自定义 WebUI 并恢复内置界面?" @confirm="deleteWebUI">
-          <template #reference>
-            <el-button
-                :disabled="!!webUIAction"
-                :loading="webUIAction === 'delete'"
-                bg
-                icon="Delete"
-                type="danger">
-              删除
-            </el-button>
-          </template>
-        </PopconfirmView>
-        <el-text v-if="webUIUpdateMessage" size="small" type="info">
-          {{ webUIUpdateMessage }}
-        </el-text>
-      </div>
-    </el-form-item>
   </el-form>
   <ThemeDialogView ref="themeDialogRef" v-model="selectedTheme"/>
 </template>
@@ -166,10 +121,6 @@ import {
   snowEffect,
   store
 } from "@/js/global.js";
-import {ElMessage} from "element-plus";
-import UploadView from "@/view/custom/UploadView.vue";
-import PopconfirmView from "@/view/custom/PopconfirmView.vue";
-import * as http from "@/js/http.js";
 import ThemeDialogView from "./ThemeDialogView.vue";
 import {configData} from "@/js/config.js";
 
@@ -197,64 +148,6 @@ let predefineColors = ref([
 let jsDialogVisible = ref(false)
 let cssDialogVisible = ref(false)
 
-let reload = () => setTimeout(() => location.reload(), 1000)
-
-let uploadCallback = res => {
-  let {code, message} = res
-  if (code === 200) {
-    ElMessage.success(message)
-    reload()
-    return
-  }
-  ElMessage.error(message)
-}
-
-let webUIAction = ref('')
-let webUIUpdateInfo = ref()
-let webUIUpdateMessage = ref('')
-
-let checkWebUIUpdate = () => {
-  webUIAction.value = 'check'
-  webUIUpdateMessage.value = ''
-  http.getWebUIUpdate()
-      .then(res => {
-        webUIUpdateInfo.value = res.data
-        if (res.data.update) {
-          webUIUpdateMessage.value = `发现新版本 v${res.data.latest}`
-        } else if (res.data.latest) {
-          webUIUpdateMessage.value = `当前已是最新版本 v${res.data.latest}`
-        } else {
-          webUIUpdateMessage.value = '暂未发现可用更新'
-        }
-      })
-      .finally(() => {
-        webUIAction.value = ''
-      })
-}
-
-let updateWebUI = () => {
-  webUIAction.value = 'update'
-  http.updateWebUI()
-      .then(res => {
-        ElMessage.success(res.message)
-        reload()
-      })
-      .finally(() => {
-        webUIAction.value = ''
-      })
-}
-
-let deleteWebUI = () => {
-  webUIAction.value = 'delete'
-  http.deleteWebUI()
-      .then(res => {
-        ElMessage.success(res.message)
-        reload()
-      })
-      .finally(() => {
-        webUIAction.value = ''
-      })
-}
 
 let props = defineProps(['config'])
 </script>

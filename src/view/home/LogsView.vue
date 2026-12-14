@@ -136,7 +136,7 @@ const getLogs = () => {
 }
 
 let downloadLogs = () => {
-  window.open(`api/downloadLogs?s=${authorization.value}`)
+  window.open(`api/downloadLogs?s=${encodeURIComponent(authorization.value)}`)
 }
 
 let close = () => {

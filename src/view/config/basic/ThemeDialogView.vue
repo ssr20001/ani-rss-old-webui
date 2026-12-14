@@ -10,8 +10,6 @@
       <el-radio-button v-for="tag in tags" :key="tag" :label="tag" :value="tag"/>
     </el-radio-group>
     <el-alert v-if="loadError" :title="loadError" type="error" :closable="false" show-icon/>
-    <el-alert class="theme-notice" title="社区主题可能针对新版界面编写，旧版效果可能不同；可随时恢复默认。"
-              type="info" :closable="false"/>
     <el-scrollbar max-height="50vh" v-loading="loading">
       <div class="theme-grid">
         <el-card v-for="item in filteredThemes" :key="item.url || '__default__'" shadow="never"
@@ -60,7 +58,7 @@ const keyword = ref('')
 const selectedTag = ref('')
 const tags = ref([])
 const themeList = ref([])
-const defaultTheme = {...configData.theme, description: '使用旧版 WebUI 内置样式', tags: []}
+const defaultTheme = {...configData.theme, description: '使用 ANI-RSS 原生内置样式', tags: []}
 const isSelected = item => (item.url || '') === (props.modelValue?.url || '')
 
 const filteredThemes = computed(() => {
@@ -119,7 +117,7 @@ defineExpose({show})
   flex: 1;
   min-width: 180px;
 }
-.theme-tags, .theme-notice {
+.theme-tags {
   margin: 12px 0;
 }
 .theme-grid {

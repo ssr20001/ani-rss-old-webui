@@ -1,6 +1,5 @@
 import api from "@/js/api.js";
 import {md5} from "js-md5";
-import {base64Encode} from "./global.js";
 import {ElMessageBox} from "element-plus";
 
 /**
@@ -80,23 +79,13 @@ export let jvm = () => api.post('api/jvm', null, {silent: true})
  */
 export let update = () => api.post('api/update')
 
-/**
- * 获取已安装 WebUI 的更新信息
- * @returns {Promise<unknown>}
- */
-export let getWebUIUpdate = () => api.post('api/webui/getUpdate')
-
-/**
- * 更新已安装 WebUI
- * @returns {Promise<unknown>}
- */
-export let updateWebUI = () => api.post('api/webui/update')
-
-/**
- * 删除已安装 WebUI，恢复内置界面
- * @returns {Promise<unknown>}
- */
-export let deleteWebUI = () => api.post('api/webui/delete')
+// ANI-RSS 4.x 插件管理（WebUI、下载器和通知统一通过插件加载）。
+export let plugins = (refresh = false) => api.post(`api/plugins?refresh=${refresh}`)
+export let installPlugin = plugin => api.post('api/plugins/install', plugin)
+export let updateAllPlugins = () => api.post('api/plugins/updateAll')
+export let deletePlugin = filename => api.post(`api/plugins/delete?filename=${encodeURIComponent(filename)}`)
+export let downloadTools = () => api.post('api/downloadTools')
+export let notificationPlugins = () => api.post('api/notificationPlugins')
 
 /**
  * 刷新全部订阅
@@ -177,7 +166,7 @@ export let getBgmTitle = (ani) => api.post('api/getBgmTitle', ani)
  * @param name 关键词
  * @returns {Promise<unknown>}
  */
-export let searchBgm = (name) => api.post(`api/searchBgm?name=${name}`)
+export let searchBgm = (name) => api.post(`api/searchBgm?name=${encodeURIComponent(name)}`)
 
 /**
  * 代理测试
@@ -341,15 +330,6 @@ export let testIpWhitelist = () => fetch('api/testIpWhitelist', {method: 'post'}
 export let playList = (ani) => api.post('api/playList', ani)
 
 /**
- * 获取内封字幕
- * @param filename 视频文件路径
- * @returns {Promise<unknown>}
- */
-export let getSubtitles = (filename) => {
-    return api.post(`api/getSubtitles?filename=${base64Encode(filename)}`);
-}
-
-/**
  * 开始下载合集
  * @param info 合集
  * @returns {Promise<unknown>}
@@ -375,7 +355,7 @@ export let getCollectionSubgroup = (info) => api.post('api/getCollectionSubgroup
  * @param id BGM的ID
  * @returns {Promise<unknown>}
  */
-export let getAniBySubjectId = (id) => api.post(`api/getAniBySubjectId?id=${id}`)
+export let getAniBySubjectId = (id) => api.post(`api/getAniBySubjectId?id=${encodeURIComponent(id)}`)
 
 /**
  * 删除缓存的种子
@@ -383,7 +363,7 @@ export let getAniBySubjectId = (id) => api.post(`api/getAniBySubjectId?id=${id}`
  * @param hash 种子hash
  * @returns {Promise<unknown>}
  */
-export let deleteTorrent = (id, hash) => api.post(`api/deleteTorrent?id=${id}&hash=${hash}`)
+export let deleteTorrent = (id, hash) => api.post(`api/deleteTorrent?id=${encodeURIComponent(id)}&hash=${encodeURIComponent(hash)}`)
 
 export let ping = () => api.get("api/ping")
 

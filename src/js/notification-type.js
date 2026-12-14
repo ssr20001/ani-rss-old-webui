@@ -42,6 +42,5 @@ export let notificationTypeList = [
 ]
 
 export let getLabel = (name) => {
-    if (name === 'SYSTEM') return '系统通知（已移除）';
-    return notificationTypeList.find(item => item.name === name)?.label ?? name ?? '未知通知';
+    return notificationTypeList.find(item => item.name === name)?.label ?? '已移除的通知类型';
 }

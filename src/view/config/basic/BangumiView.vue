@@ -109,11 +109,11 @@ let bangumiMeRef = ref()
 let props = defineProps(['config'])
 
 let setRedirectUri = () => {
-  props.config['bgmRedirectUri'] = `${getBaseUrl()}bgm-oauth-callback`
+  props.config['bgmRedirectUri'] = `${getBaseUrl()}bgm-oauth-callback.html`
 }
 
 onMounted(() => {
-  if (props.config['bgmRedirectUri']) {
+  if (props.config['bgmRedirectUri'] && props.config['bgmRedirectUri'] !== `${getBaseUrl()}bgm-oauth-callback`) {
     return
   }
   setRedirectUri()
@@ -125,8 +125,12 @@ let start = () => {
   loading.value = true;
   setConfig(props.config)
       .then(async res => {
-        let redirect = window.encodeURI(props.config['bgmRedirectUri'])
-        let url = `https://bgm.tv/oauth/authorize?client_id=${props.config['bgmAppID']}&response_type=code&redirect_uri=${redirect}`
+        const params = new URLSearchParams({
+          client_id: props.config.bgmAppID,
+          response_type: 'code',
+          redirect_uri: props.config.bgmRedirectUri
+        })
+        const url = `https://bgm.tv/oauth/authorize?${params}`
         window.open(url)
         location.reload()
       })

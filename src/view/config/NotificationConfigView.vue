@@ -3,19 +3,14 @@
     <el-scrollbar :always="true" class="notification-config-scrollbar">
       <el-form @submit.prevent label-width="auto">
         <el-form-item label="通知类型">
-          <el-select v-model="notificationConfig['notificationType']">
-            <el-option v-if="notificationConfig['notificationType'] === 'SYSTEM'"
-                       label="系统通知（已移除）" value="SYSTEM" disabled/>
-            <el-option v-for="it in notificationTypeList"
-                       :key="it.name"
+          <el-select v-model="selectedChannel">
+            <el-option v-for="it in channelOptions"
+                       :key="it.value"
                        :label="it.label"
-                       :value="it.name"
+                       :value="it.value"
             />
           </el-select>
         </el-form-item>
-        <el-alert v-if="notificationConfig['notificationType'] === 'SYSTEM'"
-                  title="系统通知已不受支持，请切换通知类型或删除此配置。"
-                  type="warning" :closable="false" show-icon/>
         <el-form-item label="备注">
           <el-input v-model="notificationConfig['comment']" placeholder="无备注"/>
         </el-form-item>
@@ -39,6 +34,7 @@
         <ShellNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <FileMoveNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <OpenListUploadNotificationView v-model:config="props.config" v-model:notification-config="notificationConfig"/>
+        <PluginNotificationView :notification-config="notificationConfig" :plugin="currentPlugin"/>
         <el-form-item label="顺序">
           <div>
             <el-input-number
@@ -61,8 +57,7 @@
       </el-form>
     </el-scrollbar>
     <div class="flex notification-config-footer">
-      <el-button bg text @click="messageTest" icon="Odometer" :loading="messageTestLoading"
-                 :disabled="notificationConfig['notificationType'] === 'SYSTEM'">测试
+      <el-button bg text @click="messageTest" icon="Odometer" :loading="messageTestLoading">测试
       </el-button>
       <el-button @click="dialogVisible = false" text bg icon="Check" type="primary">确定
       </el-button>
@@ -71,7 +66,7 @@
 </template>
 
 <script setup>
-import {ref} from "vue";
+import {computed, onMounted, ref} from "vue";
 import EmbyRefreshNotificationView from "./notification/EmbyRefreshNotificationView.vue";
 import MailNotificationView from "./notification/MailNotificationView.vue";
 import ServerChanNotificationView from "./notification/ServerChanNotificationView.vue";
@@ -82,15 +77,18 @@ import {notificationTypeList} from "@/js/notification-type.js";
 import {ElMessage} from "element-plus";
 import FileMoveNotificationView from "./notification/FileMoveNotificationView.vue";
 import OpenListUploadNotificationView from "./notification/OpenListUploadNotificationView.vue";
-import {testNotification} from "@/js/http.js";
+import {notificationPlugins, testNotification} from "@/js/http.js";
 import BarkNotificationView from "./notification/BarkNotificationView.vue";
 import AstrBotNotificationView from "./notification/AstrBotNotificationView.vue";
+import PluginNotificationView from "./notification/PluginNotificationView.vue";
 
 
 let notificationConfig = ref({
   "comment": "无备注",
   "notificationTemplate": "${notification}",
   "notificationType": "TELEGRAM",
+  "pluginName": "",
+  "pluginParams": {},
   "mailSMTPHost": "smtp.qq.com",
   "mailSMTPPort": 465,
   "mailFrom": "",
@@ -127,10 +125,36 @@ let notificationConfig = ref({
   ]
 })
 
+const pluginList = ref([])
+const currentPlugin = computed(() => notificationConfig.value.notificationType === 'PLUGIN'
+    ? pluginList.value.find(plugin => plugin.id === notificationConfig.value.pluginName) || null : null)
+const channelOptions = computed(() => {
+  const builtIn = notificationTypeList.filter(it => it.name !== 'PLUGIN').map(it => ({label: it.label, value: it.name}))
+  const plugins = pluginList.value.map(plugin => ({label: `${plugin.name || plugin.id}（插件）`, value: `PLUGIN:${plugin.id}`}))
+  return [...builtIn, ...plugins]
+})
+const selectedChannel = computed({
+  get: () => notificationConfig.value.notificationType === 'PLUGIN'
+      ? `PLUGIN:${notificationConfig.value.pluginName || ''}` : notificationConfig.value.notificationType,
+  set: value => {
+    if (typeof value === 'string' && value.startsWith('PLUGIN:')) {
+      const pluginName = value.slice(7)
+      notificationConfig.value.notificationType = 'PLUGIN'
+      notificationConfig.value.pluginName = pluginName
+      return
+    }
+    notificationConfig.value.notificationType = value
+  }
+})
+onMounted(() => {
+  notificationPlugins()
+      .then(res => { if (Array.isArray(res.data)) pluginList.value = res.data.filter(plugin => plugin?.id) })
+      .catch(() => {})
+})
+
 const messageTestLoading = ref(false)
 
 const messageTest = () => {
-  if (notificationConfig.value.notificationType === 'SYSTEM') return
   messageTestLoading.value = true
 
   let config = JSON.parse(JSON.stringify(notificationConfig.value))

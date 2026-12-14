@@ -39,6 +39,7 @@ export let configData = {
     "debug": false,
     "procrastinatingMasterOnly": true,
     "proxy": false,
+    "proxyType": "HTTP",
     "proxyHost": "",
     "proxyPort": 8080,
     "proxyUsername": "",
@@ -148,5 +149,6 @@ export const normalizeConfig = (config) => ({
     ...config,
     offsetType: config.offsetType ?? configData.offsetType,
     verifyLoginIp: config.verifyLoginIp ?? configData.verifyLoginIp,
+    proxyType: config.proxyType ?? configData.proxyType,
     theme: {...configData.theme, ...config.theme, tags: [...(config.theme?.tags ?? [])]}
 })

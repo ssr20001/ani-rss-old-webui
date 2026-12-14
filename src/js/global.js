@@ -126,10 +126,7 @@ const base64Encode = s => {
     return window.btoa(String.fromCharCode(...data));
 }
 
-const getBaseUrl = () => {
-    const {protocol, host, pathname} = location
-    return `${protocol}//${host}${pathname}`
-}
+const getBaseUrl = () => new URL('./', window.location.href).href
 
 const toApiUrl = (path, params) => {
     const url = new URL(getBaseUrl())

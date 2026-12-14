@@ -1,11 +1,11 @@
 <template>
   <PlayStartView ref="playStartRef"/>
-  <el-dialog v-model="dialogVisible" :title="ani.title" center>
+  <el-dialog v-model="dialogVisible" :title="ani.title" append-to-body align-center center @close="onClose">
     <el-skeleton v-if="listLoading" :rows="6" animated/>
     <div v-else-if="list.length">
       <el-scrollbar max-height="60vh">
         <div class="grid-container">
-          <div v-for="it in list">
+          <div v-for="it in list" :key="it.filename">
             <el-card shadow="never">
               <div class="grid-item">
                 <div>
@@ -56,25 +56,33 @@ const list = ref([])
 
 let ani = ref({})
 let playStartRef = ref()
+let requestId = 0
+
+const onClose = () => {
+  requestId++
+  listLoading.value = false
+}
 
 let playStartShow = (it) => {
   playStartRef.value?.show(JSON.parse(JSON.stringify(it)))
 }
 
 const show = (it) => {
+  const currentRequest = ++requestId
   ani.value = it
   listLoading.value = true
   list.value = []
   dialogVisible.value = true
   http.playList(it)
       .then(res => {
-        list.value = (res.data || []).map(it => {
+        if (currentRequest !== requestId || !dialogVisible.value) return
+        list.value = (Array.isArray(res.data) ? res.data : []).map(it => {
           return {...it, lastModifyFormat: fromNow(it['lastModify'])}
         })
       })
       .catch(() => {})
       .finally(() => {
-        listLoading.value = false
+        if (currentRequest === requestId) listLoading.value = false
       })
 }
 

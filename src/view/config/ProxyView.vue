@@ -13,6 +13,12 @@
         </div>
       </template>
       <div class="proxy-fields">
+        <el-form-item label="协议类型">
+          <el-select v-model="proxyType" :disabled="!props.config.proxy">
+            <el-option label="HTTP" value="HTTP"/>
+            <el-option label="SOCKS" value="SOCKS"/>
+          </el-select>
+        </el-form-item>
         <el-form-item label="主机 / IP">
           <el-input v-model.trim="props.config.proxyHost" :disabled="!props.config.proxy" placeholder="192.168.0.x"
                     clearable/>
@@ -95,6 +101,10 @@ import {testProxy} from '@/js/http.js'
 import {base64Encode} from '@/js/global.js'
 
 const props = defineProps(['config'])
+const proxyType = computed({
+  get: () => props.config.proxyType || 'HTTP',
+  set: value => { props.config.proxyType = value }
+})
 const statusLabels = {idle: '未测试', testing: '测试中…', success: '可达', error: '连接失败'}
 const statusTypes = {idle: 'info', testing: 'primary', success: 'success', error: 'danger'}
 const createSite = (label, url, custom = false) => ({label, url, custom, state: 'idle', status: 0, time: null, error: ''})

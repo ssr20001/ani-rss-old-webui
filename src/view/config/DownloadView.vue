@@ -3,16 +3,18 @@
            class="full-width">
     <el-form-item label="下载工具">
       <el-select v-model:model-value="props.config.downloadToolType">
+        <el-option v-if="props.config.downloadToolType && !currentTool" :label="props.config.downloadToolType"
+                   :value="props.config.downloadToolType"/>
         <el-option v-for="item in downloadSelect"
-                   :key="item"
-                   :label="item"
-                   :value="item"/>
+                   :key="item.value"
+                   :label="item.label"
+                   :value="item.value"/>
       </el-select>
     </el-form-item>
-    <el-form-item label="地址">
+    <el-form-item v-if="hasParam('host')" label="地址">
       <el-input v-model.trim="props.config.downloadToolHost" placeholder="http://192.168.1.x:8080"/>
     </el-form-item>
-    <el-form-item v-if="props.config.downloadToolType === 'qBittorrent'" label="ApiKey">
+    <el-form-item v-if="hasParam('password') && props.config.downloadToolType === 'qBittorrent'" label="ApiKey">
       <el-input v-model.trim="props.config.downloadToolPassword" placeholder="qbt_xxxx" show-password>
         <template #prefix>
           <el-icon class="el-input__icon">
@@ -28,7 +30,7 @@
         </el-alert>
       </div>
     </el-form-item>
-    <el-form-item v-else-if="props.config.downloadToolType === 'Aria2'" label="RPC 密钥">
+    <el-form-item v-else-if="hasParam('password') && props.config.downloadToolType === 'Aria2'" label="RPC 密钥">
       <el-input v-model.trim="props.config.downloadToolPassword" placeholder="" show-password>
         <template #prefix>
           <el-icon class="el-input__icon">
@@ -38,7 +40,7 @@
       </el-input>
     </el-form-item>
     <template v-else-if="props.config.downloadToolType === 'OpenList'">
-      <el-form-item label="Token">
+      <el-form-item v-if="hasParam('password')" label="Token">
         <el-input v-model.trim="props.config.downloadToolPassword" placeholder="OpenList-xxxxxx" show-password>
           <template #prefix>
             <el-icon class="el-input__icon">
@@ -84,7 +86,7 @@
       </el-form-item>
     </template>
     <template v-else>
-      <el-form-item label="用户名">
+      <el-form-item v-if="hasParam('username')" label="用户名">
         <el-input v-model.trim="props.config.downloadToolUsername" placeholder="username"
                   autocomplete="new-password">
           <template #prefix>
@@ -94,7 +96,7 @@
           </template>
         </el-input>
       </el-form-item>
-      <el-form-item label="密码">
+      <el-form-item v-if="hasParam('password')" :label="props.config.downloadToolType === 'Transmission' ? '密码' : '密码 / Token'">
         <el-input v-model.trim="props.config.downloadToolPassword" placeholder="password" show-password
                   autocomplete="new-password">
           <template #prefix>
@@ -209,7 +211,7 @@
 </template>
 
 <script setup>
-import {ref} from "vue";
+import {computed, onMounted, ref} from "vue";
 import {ElMessage, ElText} from "element-plus";
 import {Key, User} from "@element-plus/icons-vue";
 import qBittorrentView from "@/view/config/download/qBittorrentView.vue";
@@ -217,12 +219,26 @@ import PrioKeysView from "@/view/config/PrioKeysView.vue";
 import CustomTagsView from "@/view/config/CustomTagsView.vue";
 import * as http from "@/js/http.js";
 
-const downloadSelect = ref([
-  'qBittorrent',
-  'Transmission',
-  'Aria2',
-  'OpenList'
-])
+const normalizeTool = tool => {
+  if (typeof tool === 'string') return {value: tool, label: tool}
+  return {...tool, value: tool.id || tool.value || tool.name, label: tool.name || tool.label || tool.id || tool.value}
+}
+const downloadSelect = ref(['qBittorrent', 'Transmission', 'Aria2', 'OpenList'].map(normalizeTool))
+const currentTool = computed(() => downloadSelect.value.find(tool => tool.value === props.config.downloadToolType))
+const hasParam = name => {
+  const params = currentTool.value?.params
+  if (!params) return name !== 'username' || !['qBittorrent', 'Aria2', 'OpenList'].includes(props.config.downloadToolType)
+  if (Array.isArray(params)) return params.includes(name) || params.includes(`downloadTool${name[0].toUpperCase()}${name.slice(1)}`)
+  return params[name] !== false
+}
+
+onMounted(() => {
+  http.downloadTools()
+      .then(res => {
+        if (Array.isArray(res.data)) downloadSelect.value = res.data.filter(tool => tool && (typeof tool === 'string' || typeof tool === 'object')).map(normalizeTool).filter(tool => tool.value)
+      })
+      .catch(() => {})
+})
 
 const offlineList = ref([
   {

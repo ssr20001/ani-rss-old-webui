@@ -1,1 +1,5 @@
-- refactor: 优化日志
+- feat: 适配 ANI-RSS 4.0.2，WebUI 改为 JAR 插件发布与加载
+- feat: 新增旧版风格插件管理，支持上传、安装、更新、卸载及重启提示
+- feat: 支持动态下载器、通知插件及 HTTP/SOCKS 代理类型
+- fix: 移除失效的 api/webui 接口，备份提示纳入插件；保留双界面切换和自定义 CSS/JS
+- chore: 统一本地与 Release 的标准 JAR 打包入口，补充清单、资源路径及包结构校验

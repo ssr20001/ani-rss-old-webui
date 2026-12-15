@@ -3,6 +3,10 @@
              title="在线主题" width="min(780px, calc(100vw - 24px))">
     <div class="theme-toolbar">
       <el-input v-model="keyword" clearable placeholder="搜索主题名称、作者、描述或标签" prefix-icon="Search"/>
+      <el-select v-model="sortMode" class="theme-sort-select" aria-label="主题排序方式">
+        <el-option label="默认排序" value="default"/>
+        <el-option label="名称排序" value="name"/>
+      </el-select>
       <el-button :loading="loading" icon="Refresh" @click="loadThemes(true)">刷新列表</el-button>
     </div>
     <el-radio-group v-if="tags.length" v-model="selectedTag" class="theme-tags">
@@ -42,7 +46,7 @@
 </template>
 
 <script setup>
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {configData} from '@/js/config.js'
 import {themes} from '@/js/http.js'
 
@@ -56,6 +60,10 @@ const loaded = ref(false)
 const loadError = ref('')
 const keyword = ref('')
 const selectedTag = ref('')
+const THEME_SORT_KEY = 'ani-rss-theme-sort'
+const sortMode = ref('default')
+try { if (localStorage.getItem(THEME_SORT_KEY) === 'name') sortMode.value = 'name' } catch {}
+watch(sortMode, value => { try { localStorage.setItem(THEME_SORT_KEY, value) } catch {} })
 const tags = ref([])
 const themeList = ref([])
 const defaultTheme = {...configData.theme, description: '使用 ANI-RSS 原生内置样式', tags: []}
@@ -63,9 +71,16 @@ const isSelected = item => (item.url || '') === (props.modelValue?.url || '')
 
 const filteredThemes = computed(() => {
   const query = keyword.value.trim().toLowerCase()
-  return [defaultTheme, ...themeList.value].filter(item => {
-    if (selectedTag.value && !item.tags.includes(selectedTag.value)) return false
+  const result = [defaultTheme, ...themeList.value].filter(item => {
+    if (selectedTag.value && item.url && !item.tags.includes(selectedTag.value)) return false
     return [item.name, item.author, item.description, ...item.tags].join(' ').toLowerCase().includes(query)
+  })
+  if (sortMode.value !== 'name') return result
+  return result.sort((a, b) => {
+    if (Boolean(a.url) !== Boolean(b.url)) return a.url ? 1 : -1
+    return String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN', {
+      numeric: true, sensitivity: 'base'
+    })
   })
 })
 
@@ -116,6 +131,10 @@ defineExpose({show})
 .theme-toolbar .el-input {
   flex: 1;
   min-width: 180px;
+}
+.theme-sort-select {
+  width: 130px;
+  flex-shrink: 0;
 }
 .theme-tags {
   margin: 12px 0;

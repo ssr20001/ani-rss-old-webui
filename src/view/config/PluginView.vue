@@ -28,6 +28,10 @@
         <el-option label="下载器" value="download"/>
         <el-option label="通知" value="notification"/>
       </el-select>
+      <el-select v-model="sortMode" class="filter" aria-label="插件排序方式">
+        <el-option label="默认排序" value="default"/>
+        <el-option label="名称排序" value="name"/>
+      </el-select>
     </div>
     <el-skeleton v-if="loading" :rows="5" animated/>
     <template v-else>
@@ -72,6 +76,10 @@ const items = ref([])
 const version = ref('')
 const keyword = ref('')
 const filter = ref('all')
+const PLUGIN_SORT_KEY = 'ani-rss-plugin-sort'
+const sortMode = ref('default')
+try { if (localStorage.getItem(PLUGIN_SORT_KEY) === 'name') sortMode.value = 'name' } catch {}
+watch(sortMode, value => { try { localStorage.setItem(PLUGIN_SORT_KEY, value) } catch {} })
 const busy = computed(() => loading.value || Boolean(operation.value) || restarting.value)
 const updateCount = computed(() => items.value.filter(p => p.installed && p.hasUpdate && p.compatible !== false).length)
 const typeLabel = type => ({webui: 'WebUI', download: '下载器', notification: '通知'}[String(type).toLowerCase()] || type || '其他')
@@ -81,6 +89,12 @@ const filtered = computed(() => items.value.filter(item => {
   if (!['all', 'installed', 'update'].includes(filter.value) && String(item.type).toLowerCase() !== filter.value) return false
   const q = keyword.value.toLowerCase()
   return !q || [item.id, item.name, item.author, item.description, item.filename].some(value => String(value || '').toLowerCase().includes(q))
+}).sort((a, b) => {
+  if (Boolean(a.installed) !== Boolean(b.installed)) return a.installed ? -1 : 1
+  if (sortMode.value !== 'name') return 0
+  return String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''), 'zh-CN', {
+    numeric: true, sensitivity: 'base'
+  })
 }))
 
 const load = async (refresh = false) => {

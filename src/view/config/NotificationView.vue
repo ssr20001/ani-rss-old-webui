@@ -11,13 +11,21 @@
     </el-collapse-item>
   </el-collapse>
   <div class="notification-container">
+    <el-text size="small" type="info">拖动左侧手柄调整执行顺序（也可聚焦手柄后按 ↑ / ↓），点击设置页「确定」保存。</el-text>
     <div>
-      <div class="notification-grid">
-        <el-card v-for="it in props.config['notificationConfigList']" shadow="never" class="notification-card"
-                 :class="{ 'notification-card-disabled': !it['enable'] }">
+      <div ref="gridRef" class="notification-grid">
+        <el-card v-for="(it, index) in props.config['notificationConfigList']" :key="getItemKey(it)"
+                 shadow="never" class="notification-card" :data-sort-idx="index"
+                 :class="{ 'notification-card-disabled': !it['enable'], 'is-dragging': draggingItem === it }">
           <div class="flex notification-card-content">
             <div class="notification-card-main">
               <div class="notification-card-heading">
+                <button type="button" class="notification-drag-handle" :aria-label="`调整 ${resolveCardLabel(it)} 的执行顺序`"
+                        @pointerdown="startDrag($event, it)" @keydown.up.prevent="moveItem(index, index - 1)"
+                        @keydown.down.prevent="moveItem(index, index + 1)">
+                  ⠿
+                </button>
+                <span class="notification-sort-index">{{ index + 1 }}</span>
                 <el-tooltip :content="it['enable'] ? '已启用' : '已禁用'" placement="top">
                   <span class="notification-status" :class="{ 'is-enabled': it['enable'] }"
                         role="img" :aria-label="it['enable'] ? '已启用' : '已禁用'" tabindex="0"/>
@@ -91,11 +99,83 @@
 
 <script setup>
 import NotificationConfigView from "./NotificationConfigView.vue";
-import {onMounted, ref} from "vue";
+import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from "vue";
 
 import {getLabel} from "@/js/notification-type.js";
 import {Delete, Edit, SwitchButton} from "@element-plus/icons-vue";
 import {newNotification, notificationPlugins} from "@/js/http.js";
+
+const props = defineProps(['config'])
+const gridRef = ref()
+const draggingItem = shallowRef(null)
+const itemKeys = new WeakMap()
+let nextKey = 1
+const getItemKey = item => {
+  if (!itemKeys.has(item)) itemKeys.set(item, nextKey++)
+  return itemKeys.get(item)
+}
+const syncSortOrder = () => {
+  props.config.notificationConfigList?.forEach((item, index) => { item.sort = index + 1 })
+}
+const moveItem = (from, to) => {
+  const list = props.config.notificationConfigList
+  if (!Array.isArray(list) || from < 0 || to < 0 || from >= list.length || to >= list.length || from === to) return
+  const [item] = list.splice(from, 1)
+  list.splice(to, 0, item)
+  syncSortOrder()
+}
+let pointerId = null
+let captureElement = null
+let lastMove = 0
+const handlePointerMove = event => {
+  if (event.pointerId !== pointerId || !draggingItem.value) return
+  event.preventDefault()
+  if (event.clientY < 64) window.scrollBy(0, -10)
+  else if (event.clientY > window.innerHeight - 64) window.scrollBy(0, 10)
+  if (performance.now() - lastMove < 140) return
+  const cards = gridRef.value?.querySelectorAll('.notification-card') || []
+  for (const card of cards) {
+    const rect = card.getBoundingClientRect()
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) continue
+    const from = props.config.notificationConfigList.indexOf(draggingItem.value)
+    const to = Number(card.dataset.sortIdx)
+    if (from !== to) {
+      moveItem(from, to)
+      lastMove = performance.now()
+    }
+    break
+  }
+}
+function endDrag(event) {
+  if (event && event.pointerId !== pointerId) return
+  if (captureElement && pointerId !== null) {
+    try { captureElement.releasePointerCapture(pointerId) } catch {}
+  }
+  pointerId = null
+  captureElement = null
+  draggingItem.value = null
+  window.removeEventListener('pointermove', handlePointerMove)
+  window.removeEventListener('pointerup', endDrag)
+  window.removeEventListener('pointercancel', endDrag)
+}
+const startDrag = (event, item) => {
+  if (pointerId !== null || (event.pointerType === 'mouse' && event.button !== 0)) return
+  event.preventDefault()
+  pointerId = event.pointerId
+  captureElement = event.currentTarget
+  draggingItem.value = item
+  lastMove = 0
+  try { captureElement.setPointerCapture(pointerId) } catch {}
+  window.addEventListener('pointermove', handlePointerMove, {passive: false})
+  window.addEventListener('pointerup', endDrag)
+  window.addEventListener('pointercancel', endDrag)
+}
+onBeforeUnmount(() => endDrag())
+// 对齐旧配置的执行顺序，显示顺序与后端保持一致。
+watch(() => props.config.notificationConfigList, list => {
+  endDrag()
+  if (Array.isArray(list)) list.sort((a, b) => Number(a?.sort ?? 10) - Number(b?.sort ?? 10))
+}, {immediate: true})
 
 const pluginList = ref([])
 const resolveCardLabel = item => {
@@ -117,6 +197,7 @@ let add = () => {
   newNotification()
       .then((res) => {
         props.config['notificationConfigList'].push(res.data)
+        syncSortOrder()
         notificationConfigRef.value?.show(res.data)
       })
       .finally(() => {
@@ -131,11 +212,11 @@ const toggleNotification = (notification) => {
 
 let del = (it) => {
   props.config['notificationConfigList'] = props.config['notificationConfigList'].filter(item => item !== it)
+  syncSortOrder()
 }
 
 let notificationConfigRef = ref()
 
-let props = defineProps(['config'])
 </script>
 
 <style scoped>
@@ -153,11 +234,37 @@ let props = defineProps(['config'])
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
   gap: 8px;
+  margin-top: 8px;
 }
 
 .notification-card {
   min-width: 0;
   height: 88px;
+}
+
+.notification-card.is-dragging {
+  opacity: 0.5;
+  border-color: var(--el-color-primary);
+}
+
+.notification-drag-handle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--el-text-color-secondary);
+  font-size: 22px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.notification-drag-handle:active {
+  cursor: grabbing;
+}
+
+.notification-sort-index {
+  color: var(--el-color-primary);
+  font-size: 12px;
 }
 
 .notification-card :deep(.el-card__body) {

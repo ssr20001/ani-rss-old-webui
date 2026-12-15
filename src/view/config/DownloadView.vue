@@ -11,6 +11,29 @@
                    :value="item.value"/>
       </el-select>
     </el-form-item>
+    <template v-if="usePluginDynamicFields">
+      <el-form-item v-for="field in currentPluginFields" :key="field.key"
+                    :label="field.label || field.key" :required="Boolean(field.required)">
+        <div class="full-width">
+          <el-switch v-if="field.type === 'switch'" v-model="downloadPluginParams[field.key]"/>
+          <el-input-number v-else-if="field.type === 'number'" v-model="downloadPluginParams[field.key]"
+                           :min="field.min" :max="field.max"/>
+          <el-select v-else-if="field.type === 'select'" v-model="downloadPluginParams[field.key]"
+                     :placeholder="field.placeholder || '请选择'" class="full-width">
+            <el-option v-for="opt in normalizeOptions(field.options)" :key="opt.value"
+                       :label="opt.label" :value="opt.value"/>
+          </el-select>
+          <el-input v-else-if="field.type === 'textarea'" v-model="downloadPluginParams[field.key]"
+                    type="textarea" :autosize="{ minRows: 2, maxRows: 6 }" :placeholder="field.placeholder || ''"/>
+          <el-input v-else-if="field.type === 'password'" v-model.trim="downloadPluginParams[field.key]"
+                    show-password autocomplete="new-password" :placeholder="field.placeholder || ''"/>
+          <el-input v-else v-model.trim="downloadPluginParams[field.key]"
+                    autocomplete="new-password" :placeholder="field.placeholder || ''"/>
+          <el-text v-if="field.desc" size="small" type="info">{{ field.desc }}</el-text>
+        </div>
+      </el-form-item>
+    </template>
+    <template v-else>
     <el-form-item v-if="hasParam('host')" label="地址">
       <el-input v-model.trim="props.config.downloadToolHost" placeholder="http://192.168.1.x:8080"/>
     </el-form-item>
@@ -106,6 +129,7 @@
           </template>
         </el-input>
       </el-form-item>
+    </template>
     </template>
     <el-form-item>
       <div class="download-test-button">
@@ -211,7 +235,7 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref} from "vue";
+import {computed, onMounted, ref, watch} from "vue";
 import {ElMessage, ElText} from "element-plus";
 import {Key, User} from "@element-plus/icons-vue";
 import qBittorrentView from "@/view/config/download/qBittorrentView.vue";
@@ -219,12 +243,43 @@ import PrioKeysView from "@/view/config/PrioKeysView.vue";
 import CustomTagsView from "@/view/config/CustomTagsView.vue";
 import * as http from "@/js/http.js";
 
+const props = defineProps(['config'])
+const builtInTools = ['qBittorrent', 'Transmission', 'Aria2', 'OpenList']
+const downloadPluginMap = ref({})
 const normalizeTool = tool => {
   if (typeof tool === 'string') return {value: tool, label: tool}
   return {...tool, value: tool.id || tool.value || tool.name, label: tool.name || tool.label || tool.id || tool.value}
 }
-const downloadSelect = ref(['qBittorrent', 'Transmission', 'Aria2', 'OpenList'].map(normalizeTool))
+const downloadToolList = ref(builtInTools.map(normalizeTool))
+const downloadSelect = computed(() => downloadToolList.value.map(tool => ({
+  ...tool, label: downloadPluginMap.value[tool.value]?.name || tool.label
+})))
 const currentTool = computed(() => downloadSelect.value.find(tool => tool.value === props.config.downloadToolType))
+const currentDownloadPlugin = computed(() => builtInTools.includes(props.config.downloadToolType)
+    ? null : downloadPluginMap.value[props.config.downloadToolType])
+const currentPluginFields = computed(() => {
+  const fields = currentDownloadPlugin.value?.params?.fields
+  return Array.isArray(fields) ? fields.filter(field => field?.key) : []
+})
+const usePluginDynamicFields = computed(() => currentPluginFields.value.length > 0)
+const downloadPluginParams = computed(() => {
+  if (!props.config.downloadPluginParams || typeof props.config.downloadPluginParams !== 'object'
+      || Array.isArray(props.config.downloadPluginParams)) {
+    props.config.downloadPluginParams = {}
+  }
+  return props.config.downloadPluginParams
+})
+const normalizeOptions = options => !Array.isArray(options) ? [] : options.map(opt =>
+    opt !== null && typeof opt === 'object'
+        ? {label: opt.label ?? String(opt.value ?? ''), value: opt.value}
+        : {label: String(opt), value: opt})
+watch(() => [props.config.downloadToolType, currentPluginFields.value, props.config.downloadPluginParams], () => {
+  if (!usePluginDynamicFields.value) return
+  const params = downloadPluginParams.value
+  for (const field of currentPluginFields.value) {
+    if (params[field.key] === undefined && field.default !== undefined) params[field.key] = field.default
+  }
+}, {immediate: true})
 const hasParam = name => {
   const params = currentTool.value?.params
   if (!params) return name !== 'username' || !['qBittorrent', 'Aria2', 'OpenList'].includes(props.config.downloadToolType)
@@ -235,7 +290,14 @@ const hasParam = name => {
 onMounted(() => {
   http.downloadTools()
       .then(res => {
-        if (Array.isArray(res.data)) downloadSelect.value = res.data.filter(tool => tool && (typeof tool === 'string' || typeof tool === 'object')).map(normalizeTool).filter(tool => tool.value)
+        if (Array.isArray(res.data) && res.data.length) downloadToolList.value = res.data.filter(tool => tool && (typeof tool === 'string' || typeof tool === 'object')).map(normalizeTool).filter(tool => tool.value)
+      })
+      .catch(() => {})
+  http.downloadPlugins()
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          downloadPluginMap.value = Object.fromEntries(res.data.filter(plugin => plugin?.id).map(plugin => [plugin.id, plugin]))
+        }
       })
       .catch(() => {})
 })
@@ -285,7 +347,6 @@ let testPathTemplate = (path) => {
 
 let activeName = ref([])
 
-let props = defineProps(['config'])
 </script>
 
 <style scoped>

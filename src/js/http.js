@@ -85,6 +85,7 @@ export let installPlugin = plugin => api.post('api/plugins/install', plugin)
 export let updateAllPlugins = () => api.post('api/plugins/updateAll')
 export let deletePlugin = filename => api.post(`api/plugins/delete?filename=${encodeURIComponent(filename)}`)
 export let downloadTools = () => api.post('api/downloadTools')
+export let downloadPlugins = () => api.post('api/downloadPlugins')
 export let notificationPlugins = () => api.post('api/notificationPlugins')
 
 /**

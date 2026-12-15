@@ -35,14 +35,6 @@
         <FileMoveNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <OpenListUploadNotificationView v-model:config="props.config" v-model:notification-config="notificationConfig"/>
         <PluginNotificationView :notification-config="notificationConfig" :plugin="currentPlugin"/>
-        <el-form-item label="顺序">
-          <div>
-            <el-input-number
-                v-model="notificationConfig['sort']"
-                class="notification-input-width"
-            />
-          </div>
-        </el-form-item>
         <el-form-item label="重试">
           <el-input-number
               :min="0"

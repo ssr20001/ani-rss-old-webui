@@ -315,6 +315,7 @@ import TmdbGroupView from "./TmdbGroupView.vue";
 import CustomTagsView from "@/view/config/CustomTagsView.vue";
 import {Refresh, RefreshRight} from "@element-plus/icons-vue";
 import * as http from "@/js/http.js";
+import {notifyRssRefreshStarted} from '@/js/rss-status.js'
 import {getBgmTitle} from "@/js/http.js";
 import AniBTView from "@/view/home/AniBTView.vue";
 import AnimeGardenView from "@/view/home/AnimeGardenView.vue";
@@ -404,6 +405,7 @@ let refreshAni = () => {
   http.refreshAni(props.ani)
       .then(res => {
         ElMessage.success(res.message)
+        notifyRssRefreshStarted()
       })
 }
 

@@ -13,8 +13,11 @@
         </template>
       </el-input-number>
     </el-form-item>
-    <el-form-item label="最大文件名长度">
-      <el-input-number v-model:model-value="props.config.maxFileNameLength" :min="0"/>
+    <el-form-item label="最大文件名长度（0 不限）">
+      <el-input-number v-model:model-value="props.config.maxFileNameBytes" :min="0">
+        <template #suffix><span>字节</span></template>
+      </el-input-number>
+      <el-text size="small" type="info">按 UTF-8 字节数限制主文件名，不包含扩展名。</el-text>
     </el-form-item>
     <el-form-item label="重命名模版">
       <div class="full-width">

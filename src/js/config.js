@@ -85,7 +85,6 @@ export let configData = {
     "autoTrackersUpdate": false,
     "trackersUpdateUrls": "https://cf.trackerslist.com/best.txt",
     "notificationTemplate": "",
-    "autoUpdate": false,
     "version": "3.1.69",
     "bgmImageSize": "medium",
     "customCss": "",
@@ -127,13 +126,8 @@ export let configData = {
     "scrape": false,
     "followDay": 14,
     "bangumiIniEnabled": false,
-    "maxFileNameLength": 0,
+    "maxFileNameBytes": 240,
     "limitLoginAttempts": true,
-    "gitInfo": {
-        "branch": "",
-        "shortCommitId": "",
-        "commitId": ""
-    },
     "reverseProxyTrustIpListEnabled": false,
     "reverseProxyTrustIpList": [
         "127.0.0.1"
@@ -151,5 +145,6 @@ export const normalizeConfig = (config) => ({
     offsetType: config.offsetType ?? configData.offsetType,
     verifyLoginIp: config.verifyLoginIp ?? configData.verifyLoginIp,
     proxyType: config.proxyType ?? configData.proxyType,
+    maxFileNameBytes: config.maxFileNameBytes ?? configData.maxFileNameBytes,
     theme: {...configData.theme, ...config.theme, tags: [...(config.theme?.tags ?? [])]}
 })

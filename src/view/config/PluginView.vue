@@ -64,7 +64,7 @@
 import {computed, ref, watch} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import UploadView from '@/view/custom/UploadView.vue'
-import {authorization} from '@/js/global.js'
+import {restartService} from '@/js/restart.js'
 import * as http from '@/js/http.js'
 
 const props = defineProps({active: Boolean})
@@ -162,9 +162,7 @@ const restart = async () => {
   if (busy.value || !await confirm('重启期间页面会短暂断开。立即重启 ANI-RSS？', '重启服务') || busy.value) return
   restarting.value = true
   try {
-    const res = await http.stop(0)
-    ElMessage.success(res.message || '正在重启服务')
-    setTimeout(() => { authorization.value = ''; location.reload() }, 5000)
+    await restartService({text: '正在重启 ANI-RSS 以加载插件变更…'})
   } catch { /* API 模块已提示 */ }
   finally { restarting.value = false }
 }

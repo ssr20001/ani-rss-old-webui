@@ -105,7 +105,8 @@
         <div style="margin: 0 4px;">
           <PopconfirmView title="立即刷新全部订阅?" @confirm="refreshAni">
             <template #reference>
-              <el-button bg text icon="Refresh" class="auto-button">
+              <el-button bg text icon="Refresh" class="auto-button" :loading="refreshLoading || rssStatus.running"
+                         :disabled="refreshLoading || rssStatus.running">
                 刷新
               </el-button>
             </template>
@@ -130,6 +131,13 @@
         </div>
       </div>
     </div>
+    <div v-if="rssStatus.running" class="rss-progress" role="status" aria-live="polite">
+      <div class="rss-progress-heading">
+        <el-text size="small" truncated>{{ rssStatus.currentTitle || '正在准备刷新 RSS…' }}</el-text>
+        <el-text size="small" type="info">{{ rssStatus.completed }} / {{ rssStatus.total }}</el-text>
+      </div>
+      <el-progress :percentage="rssPercent" :stroke-width="4" :show-text="false"/>
+    </div>
     <div style="flex: 1;overflow: hidden;">
       <ListView ref="listRef" v-model:title="title" v-model:filter="filter"/>
     </div>
@@ -137,7 +145,7 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from "vue";
+import {onBeforeUnmount, onMounted, ref} from "vue";
 import {Lock} from "@element-plus/icons-vue";
 import ConfigView from "./ConfigView.vue";
 import ListView from "./ListView.vue";
@@ -152,6 +160,7 @@ import TorrentsInfosView from "./TorrentsInfosView.vue";
 import {initLayout, store} from "@/js/global.js";
 import * as http from "@/js/http.js";
 import {webUIRequests} from '@/js/webui-requests.js'
+import {rssStatus, rssPercent, startRssStatusPolling, stopRssStatusPolling, notifyRssRefreshStarted} from '@/js/rss-status.js'
 
 const listRef = ref()
 const configRef = ref()
@@ -240,23 +249,34 @@ const about = ref({
   'markdownBody': ''
 })
 
-let refreshAni = () => {
-  http.refreshAll()
-      .then(res => {
-        ElMessage.success(res.message)
-      })
+const refreshLoading = ref(false)
+const refreshAni = async () => {
+  if (refreshLoading.value || rssStatus.value.running) return
+  refreshLoading.value = true
+  try {
+    const res = await http.refreshAll()
+    ElMessage.success(res.message)
+    notifyRssRefreshStarted()
+  } catch {
+    // 请求失败由 API 模块处理。
+  } finally {
+    refreshLoading.value = false
+  }
 }
 
 onMounted(() => {
   initLayout()
   selectChange()
 
-  http.about()
+  http.checkUpdate(true)
       .then(res => {
         about.value = res.data
       })
+      .catch(() => {})
+  startRssStatusPolling()
   checkDefaultLogin()
 })
+onBeforeUnmount(stopRssStatusPolling)
 </script>
 
 <style scoped>
@@ -301,6 +321,30 @@ onMounted(() => {
   justify-content: flex-end;
 }
 
+.rss-progress {
+  margin: 0 10px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-lighter);
+}
+
+.rss-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.rss-progress-heading .el-text:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.rss-progress-heading .el-text:last-child {
+  flex-shrink: 0;
+}
 .default-login-body {
   display: flex;
   flex-direction: column;

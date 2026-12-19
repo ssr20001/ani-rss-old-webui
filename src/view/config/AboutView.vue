@@ -5,10 +5,10 @@
       <div>
         <h1>ANI-RSS</h1>
         <el-tooltip
-            :content="`${props.config.gitInfo?.branch || ''} ${props.config.gitInfo?.shortCommitId || ''}`.trim()"
+            :content="buildIdentity" :disabled="!buildIdentity"
             placement="right">
           <el-text class="mx-1 cursor-pointer" size="small">
-            &nbsp;v{{ props.config.version }}
+            &nbsp;v{{ currentVersion }}
           </el-text>
         </el-tooltip>
       </div>
@@ -25,26 +25,26 @@
       <el-button type="danger" bg text icon="Back" @click="confirmLogout">退出</el-button>
       <el-button bg text icon="RefreshRight" type="warning" @click="confirmStop(0)">重启</el-button>
       <el-button bg text icon="SwitchButton" type="danger" @click="confirmStop(1)">关闭</el-button>
-      <el-badge :hidden="!about?.update" value="new">
-        <el-button :loading="aboutLoading" bg icon="Top" text type="success" @click="showUpdate">
-          {{ about?.update ? '发现新版本' : '检查更新' }}
+      <el-badge :hidden="!updateInfo?.update" value="new">
+        <el-button :loading="updateChecking" bg icon="Top" text type="success" @click="showUpdate">
+          {{ updateInfo?.update ? '发现新版本' : '检查更新' }}
         </el-button>
       </el-badge>
     </div>
-    <JvmInfoView :config="props.config" :active="props.active"/>
+    <JvmInfoView :config="{...props.config, ...about}" :active="props.active"/>
   </div>
   <el-dialog v-model="dialogVisible" append-to-body align-center center title="版本更新"
              width="min(560px, calc(100vw - 24px))">
-    <el-skeleton v-if="aboutLoading" :rows="3" animated/>
-    <el-alert v-else-if="!about" title="暂时无法读取版本信息，请稍后重试。" type="warning" :closable="false" show-icon/>
-    <div v-else-if="about.update" class="update-body">
+    <el-skeleton v-if="updateChecking" :rows="3" animated/>
+    <el-alert v-else-if="!updateInfo" title="暂时无法检查更新，请稍后重试。" type="warning" :closable="false" show-icon/>
+    <div v-else-if="updateInfo.update" class="update-body">
       <div class="update-summary">
         <div class="update-versions">
-          <el-tag type="info">v{{ props.config.version || about.version }}</el-tag>
+          <el-tag type="info">v{{ currentVersion }}</el-tag>
           <span aria-hidden="true">→</span>
-          <el-link type="primary" :href="releaseUrl" target="_blank" rel="noopener noreferrer">v{{ about.latest }}</el-link>
+          <el-link type="primary" :href="releaseUrl" target="_blank" rel="noopener noreferrer">v{{ updateInfo.latest }}</el-link>
         </div>
-        <el-text size="small" type="info">{{ [about.date, about.formatSize].filter(Boolean).join(' · ') }}</el-text>
+        <el-text size="small" type="info">{{ [updateInfo.date, updateInfo.formatSize].filter(Boolean).join(' · ') }}</el-text>
       </div>
       <section class="update-notes">
         <div class="update-notes-heading">
@@ -52,19 +52,19 @@
           <el-link type="primary" :href="releaseUrl" target="_blank" rel="noopener noreferrer">GitHub Release</el-link>
         </div>
         <el-scrollbar max-height="min(260px, 36vh)">
-          <div class="markdown-body about-markdown" v-html="md.render(about.markdownBody || '')"/>
+          <div class="markdown-body about-markdown" v-html="md.render(updateInfo.markdownBody || '')"/>
         </el-scrollbar>
       </section>
       <el-alert title="更新依赖于 GitHub，需要网络环境支持" type="info" :closable="false" show-icon/>
     </div>
-    <el-result v-else icon="success" title="当前已是最新版本" :sub-title="`v${props.config.version || about.version}`"/>
+    <el-result v-else icon="success" title="当前已是最新版本" :sub-title="`v${currentVersion}`"/>
     <template #footer>
       <div class="about-dialog-footer">
         <el-button bg text icon="Tickets" type="primary" @click="openUrl('https://docs.wushuo.top/history')">更新历史</el-button>
         <div class="about-dialog-actions">
           <el-button bg text @click="dialogVisible = false">取消</el-button>
-          <el-button v-if="!about" :loading="aboutLoading" type="primary" @click="loadAbout">重试</el-button>
-          <el-button v-else :disabled="!about.update" :loading="actionLoading" icon="Top" type="success"
+          <el-button v-if="!updateInfo" :loading="updateChecking" type="primary" @click="loadUpdateInfo()">重试</el-button>
+          <el-button v-else :disabled="updateChecking || !updateInfo.update" :loading="actionLoading" icon="Top" type="success"
                      @click="update">开始更新</el-button>
         </div>
       </div>
@@ -86,6 +86,7 @@ import 'markdown-it-github-alerts/styles/github-base.css'
 
 import {authorization} from "@/js/global.js";
 import * as http from "@/js/http.js";
+import {restartService, runAndWaitForRestart} from '@/js/restart.js'
 
 let md = markdownit({
   html: true,
@@ -103,72 +104,61 @@ md.use(MarkdownItGitHubAlerts)
 
 const actionLoading = ref(false)
 
-const stop = (status) => {
+const stop = async status => {
   if (actionLoading.value) return
   actionLoading.value = true
-  return http.stop(status)
-      .then(res => {
-        ElMessage.success(res.message)
-        setTimeout(() => {
-          authorization.value = ''
-          location.reload()
-        }, 5000)
-      })
-      .finally(() => {
-        actionLoading.value = false
-      })
+  try {
+    if (status === 0) {
+      await restartService()
+    } else {
+      const res = await http.shutdown()
+      ElMessage.success(res.message || '正在关闭服务')
+    }
+  } finally {
+    actionLoading.value = false
+  }
 }
 
 const update = async () => {
-  if (actionLoading.value || !about.value?.update) return
-  let sleep = ms => {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
+  if (actionLoading.value || updateChecking.value || !updateInfo.value?.update) return
   actionLoading.value = true
-  return http.update()
-      .then(async res => {
-        ElMessage.success(res.message)
-        for (let i = 0; i < 24; i++) {
-          await sleep(5000)
-          try {
-            let pingRes = await http.ping()
-            if (pingRes.code === 200) {
-              authorization.value = ''
-              location.reload()
-              return
-            }
-          } catch (e) {
-          }
-        }
-        ElMessage.error("重启时遇到错误")
-      })
-      .catch(() => {})
-      .finally(() => {
-        actionLoading.value = false
-      })
+  try {
+    await runAndWaitForRestart(http.update, {
+      text: '正在更新 ANI-RSS，等待服务恢复…',
+      shouldWait: res => !res?.message?.startsWith('更新失败')
+    })
+  } catch {
+    // 请求失败由 API 模块处理，不进入重启等待。
+  } finally {
+    actionLoading.value = false
+  }
 }
 
-const about = ref(null)
-const aboutLoading = ref(false)
-const releaseUrl = computed(() => `https://github.com/wushuo894/ani-rss/releases/tag/v${about.value?.latest || ''}`)
+const about = ref({})
+const updateInfo = ref(null)
+const updateChecking = ref(false)
+const currentVersion = computed(() => about.value.version || props.config?.version || '—')
+const buildIdentity = computed(() => {
+  const git = about.value.gitInfo || props.config?.gitInfo
+  return [git?.branch, git?.shortCommitId].filter(Boolean).join(' ')
+})
+const releaseUrl = computed(() => `https://github.com/wushuo894/ani-rss/releases/tag/v${updateInfo.value?.latest || ''}`)
 
-const loadAbout = async () => {
-  if (aboutLoading.value) return
-  aboutLoading.value = true
+const loadUpdateInfo = async (silent = false) => {
+  if (updateChecking.value) return
+  updateChecking.value = true
   try {
-    const {data} = await http.about()
-    about.value = data || null
+    updateInfo.value = (await http.checkUpdate(silent)).data || null
   } catch {
-    about.value = null
+    updateInfo.value = null
   } finally {
-    aboutLoading.value = false
+    updateChecking.value = false
   }
 }
 
 const showUpdate = () => {
   dialogVisible.value = true
-  if (!about.value) loadAbout()
+  loadUpdateInfo()
 }
 
 const confirmStop = async status => {
@@ -196,7 +186,10 @@ const confirmLogout = async () => {
   }
 }
 
-onMounted(loadAbout)
+onMounted(() => {
+  http.about().then(res => { about.value = res.data || {} }).catch(() => {})
+  loadUpdateInfo(true)
+})
 
 let logout = () => {
   authorization.value = ''

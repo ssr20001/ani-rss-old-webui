@@ -1,7 +1,7 @@
 {
   "name": "ani-rss-old-webui",
   "private": true,
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "ANI-RSS legacy WebUI",
   "type": "module",
   "packageManager": "pnpm@11.22.0",

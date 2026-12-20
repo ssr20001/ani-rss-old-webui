@@ -31,9 +31,6 @@
         <TelegramNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <WebhookNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
         <AstrBotNotificationView v-model:notification-config="notificationConfig"/>
-        <ShellNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
-        <FileMoveNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
-        <OpenListUploadNotificationView v-model:config="props.config" v-model:notification-config="notificationConfig"/>
         <PluginNotificationView :notification-config="notificationConfig" :plugin="currentPlugin"/>
         <el-form-item label="重试">
           <el-input-number
@@ -64,11 +61,8 @@ import MailNotificationView from "./notification/MailNotificationView.vue";
 import ServerChanNotificationView from "./notification/ServerChanNotificationView.vue";
 import TelegramNotificationView from "./notification/TelegramNotificationView.vue";
 import WebhookNotificationView from "./notification/WebhookNotificationView.vue";
-import ShellNotificationView from "./notification/ShellNotificationView.vue";
 import {notificationTypeList} from "@/js/notification-type.js";
 import {ElMessage} from "element-plus";
-import FileMoveNotificationView from "./notification/FileMoveNotificationView.vue";
-import OpenListUploadNotificationView from "./notification/OpenListUploadNotificationView.vue";
 import {notificationPlugins, testNotification} from "@/js/http.js";
 import BarkNotificationView from "./notification/BarkNotificationView.vue";
 import AstrBotNotificationView from "./notification/AstrBotNotificationView.vue";

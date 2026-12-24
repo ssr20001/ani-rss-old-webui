@@ -65,12 +65,16 @@
         </div>
       </div>
     </el-form-item>
+    <el-form-item label="通行密钥">
+      <PasskeyView class="full-width"/>
+    </el-form-item>
   </el-form>
 </template>
 
 <script setup>
 import {ElMessage, ElText} from "element-plus";
 import {Key, User} from "@element-plus/icons-vue";
+import PasskeyView from "@/view/config/PasskeyView.vue";
 
 let generateRandomString = (length) => {
   const charset = 'abcdefghijklmnopqrstuvwxyz0123456789';

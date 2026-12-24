@@ -87,6 +87,8 @@ export let plugins = (refresh = false) => api.post(`api/plugins?refresh=${refres
 export let installPlugin = plugin => api.post('api/plugins/install', plugin)
 export let updateAllPlugins = () => api.post('api/plugins/updateAll')
 export let deletePlugin = filename => api.post(`api/plugins/delete?filename=${encodeURIComponent(filename)}`)
+export let pluginSources = () => api.post('api/plugins/sources', null, {silent: true})
+export let savePluginSources = sources => api.post('api/plugins/sources/save', sources, {silent: true})
 export let downloadTools = () => api.post('api/downloadTools')
 export let downloadPlugins = () => api.post('api/downloadPlugins')
 export let notificationPlugins = () => api.post('api/notificationPlugins')

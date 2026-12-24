@@ -13,13 +13,14 @@
         </template>
       </UploadView>
       <el-button bg icon="Refresh" :loading="loading" :disabled="busy" @click="load(true)">刷新插件源</el-button>
+      <el-button v-if="sourcesSupported" bg icon="Setting" :disabled="busy" @click="sourceVisible = true">插件源</el-button>
       <el-button bg icon="Download" :loading="operation === 'all'" :disabled="busy || !updateCount" @click="updateAll">
         更新全部 ({{ updateCount }})
       </el-button>
       <el-text v-if="version" type="info">ANI-RSS v{{ version }}</el-text>
     </div>
     <div class="toolbar">
-      <el-input v-model.trim="keyword" clearable placeholder="搜索插件、作者或简介" class="search"/>
+      <el-input v-model.trim="keyword" clearable placeholder="搜索插件、作者、简介或来源" class="search"/>
       <el-select v-model="filter" class="filter">
         <el-option label="全部" value="all"/>
         <el-option label="已安装" value="installed"/>
@@ -43,6 +44,7 @@
           <el-tag v-if="item.hasUpdate" type="warning" size="small">有更新</el-tag>
           <el-tag v-else-if="item.installed" type="success" size="small">已安装</el-tag>
           <el-tag v-if="item.compatible === false" type="danger" size="small">需要 ANI-RSS ≥ {{ item.minVersion }}</el-tag>
+          <el-tag v-if="item.thirdParty" type="warning" size="small" :title="`来自第三方源：${item.sourceName || '第三方源'}`">{{ item.sourceName || '第三方源' }}</el-tag>
         </div>
         <el-text size="small" type="info">{{ item.author ? `@${item.author} · ` : '' }}{{ item.installedVersion || item.version || '?' }}<span v-if="item.hasUpdate"> → {{ item.version }}</span></el-text>
         <p>{{ item.description || '暂无简介' }}</p>
@@ -57,6 +59,7 @@
         </div>
       </el-card>
     </template>
+    <PluginSourceDialogView v-model="sourceVisible" @saved="load(true)"/>
   </div>
 </template>
 
@@ -66,12 +69,16 @@ import {ElMessage, ElMessageBox} from 'element-plus'
 import UploadView from '@/view/custom/UploadView.vue'
 import {restartService} from '@/js/restart.js'
 import * as http from '@/js/http.js'
+import PluginSourceDialogView from '@/view/config/PluginSourceDialogView.vue'
 
 const props = defineProps({active: Boolean})
 const loading = ref(false)
 const operation = ref('')
 const restarting = ref(false)
 const needRestart = ref(false)
+const sourceVisible = ref(false)
+const confirmingInstall = ref(false)
+const refreshPending = ref(false)
 const items = ref([])
 const version = ref('')
 const keyword = ref('')
@@ -80,7 +87,13 @@ const PLUGIN_SORT_KEY = 'ani-rss-plugin-sort'
 const sortMode = ref('default')
 try { if (localStorage.getItem(PLUGIN_SORT_KEY) === 'name') sortMode.value = 'name' } catch {}
 watch(sortMode, value => { try { localStorage.setItem(PLUGIN_SORT_KEY, value) } catch {} })
-const busy = computed(() => loading.value || Boolean(operation.value) || restarting.value)
+const busy = computed(() => loading.value || Boolean(operation.value) || restarting.value || sourceVisible.value || confirmingInstall.value)
+const sourcesSupported = computed(() => {
+  const match = version.value.match(/^v?(\d+)\.(\d+)\.(\d+)/)
+  if (!match) return false
+  const [, major, minor, patch] = match.map(Number)
+  return major > 4 || (major === 4 && (minor > 1 || (minor === 1 && patch >= 3)))
+})
 const updateCount = computed(() => items.value.filter(p => p.installed && p.hasUpdate && p.compatible !== false).length)
 const typeLabel = type => ({webui: 'WebUI', download: '下载器', notification: '通知'}[String(type).toLowerCase()] || type || '其他')
 const filtered = computed(() => items.value.filter(item => {
@@ -88,7 +101,7 @@ const filtered = computed(() => items.value.filter(item => {
   if (filter.value === 'update' && !item.hasUpdate) return false
   if (!['all', 'installed', 'update'].includes(filter.value) && String(item.type).toLowerCase() !== filter.value) return false
   const q = keyword.value.toLowerCase()
-  return !q || [item.id, item.name, item.author, item.description, item.filename].some(value => String(value || '').toLowerCase().includes(q))
+  return !q || [item.id, item.name, item.author, item.description, item.filename, item.sourceName].some(value => String(value || '').toLowerCase().includes(q))
 }).sort((a, b) => {
   if (Boolean(a.installed) !== Boolean(b.installed)) return a.installed ? -1 : 1
   if (sortMode.value !== 'name') return 0
@@ -98,7 +111,10 @@ const filtered = computed(() => items.value.filter(item => {
 }))
 
 const load = async (refresh = false) => {
-  if (loading.value) return
+  if (loading.value) {
+    if (refresh) refreshPending.value = true
+    return
+  }
   loading.value = true
   try {
     const res = await http.plugins(refresh)
@@ -108,6 +124,10 @@ const load = async (refresh = false) => {
     // API 模块已显示错误；保留现有列表供重试。
   } finally {
     loading.value = false
+    if (refreshPending.value) {
+      refreshPending.value = false
+      await load(true)
+    }
   }
 }
 const changed = async message => {
@@ -127,9 +147,16 @@ const confirm = async (message, title) => {
 }
 const install = async item => {
   if (busy.value || item.compatible === false) return
-  if (String(item.type).toLowerCase() === 'webui') {
-    const other = items.value.find(p => p.installed && String(p.type).toLowerCase() === 'webui' && p.filename !== item.filename)
-    if (other && !await confirm(`安装「${item.name}」会替换「${other.name}」，重启后生效。是否继续？`, '替换 WebUI')) return
+  confirmingInstall.value = true
+  try {
+    if (item.thirdParty && !item.installed && !await confirm(
+        `「${item.name}」来自第三方插件源「${item.sourceName || '第三方源'}」。插件具有与 ANI-RSS 相同的系统权限，请确认信任该来源后再继续安装。`, '安装第三方插件')) return
+    if (String(item.type).toLowerCase() === 'webui') {
+      const other = items.value.find(p => p.installed && String(p.type).toLowerCase() === 'webui' && p.filename !== item.filename)
+      if (other && !await confirm(`安装「${item.name}」会替换「${other.name}」，重启后生效。是否继续？`, '替换 WebUI')) return
+    }
+  } finally {
+    confirmingInstall.value = false
   }
   if (busy.value) return
   operation.value = `install:${item.filename}`

@@ -338,6 +338,13 @@ export let testIpWhitelist = () => fetch('api/testIpWhitelist', {method: 'post'}
 export let playList = (ani) => api.post('api/playList', ani)
 
 /**
+ * 获取番剧播放详情（4.1.4；旧版播放弹窗仍使用 playList）。
+ * @param ani 订阅（id 或 url）
+ * @returns {Promise<unknown>}
+ */
+export let playDetail = (ani) => api.post('api/playDetail', ani)
+
+/**
  * 开始下载合集
  * @param info 合集
  * @returns {Promise<unknown>}
